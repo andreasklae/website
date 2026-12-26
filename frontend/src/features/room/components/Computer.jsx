@@ -10,14 +10,14 @@ import { computer, keyboard } from '../lib/machine'
 import { SCREEN, screenMatrix, windowRect } from '../lib/screen'
 import { pageAspect } from '../lib/stage'
 import { travel } from '../lib/travel'
-import { PHASES, useRoom } from '../lib/store'
+import { GLASS, cursor, onBrowser } from '../lib/pointing'
+import { BROWSER, PLACES, useRoom } from '../lib/store'
 
 /** What the screen throws on the desk, in candela. A dark page throws less. */
 const GLOW = { light: 5.5, dark: 1.8 }
 
 export default function Computer({ layout, pathname }) {
   const invalidate = useThree((s) => s.invalidate)
-  const phase = useRoom((s) => s.phase)
   const light = useRef()
 
   const matrix = useMemo(() => screenMatrix(layout.screen), [layout])
@@ -71,29 +71,32 @@ export default function Computer({ layout, pathname }) {
     return false
   })
 
-  const onScreen = (e) => {
-    const { x, y } = e.object.worldToLocal(e.point.clone())
-    const { rect } = win
-    return Math.abs(x - rect.x) < rect.w / 2 && Math.abs(y - rect.y) < rect.h / 2 + rect.bar
+  // At the desk, the screen or the keyboard brings you up to it; there, the
+  // browser takes you back into it.
+  const pointed = (e) => {
+    const { place: now, point } = useRoom.getState()
+    if (now === PLACES.SHELF) return
+    e.stopPropagation()
+    const browser = now === PLACES.SCREEN && onBrowser(e)
+    cursor(now === PLACES.DESK || browser)
+    point(now === PLACES.DESK ? PLACES.SCREEN : browser ? BROWSER : null)
   }
-  const live = phase === PHASES.ROOM
+  const handlers = {
+    onPointerMove: pointed,
+    onPointerOut: () => { cursor(false); useRoom.getState().point(null) },
+    onClick: (e) => {
+      const { place: now, go, leave } = useRoom.getState()
+      e.stopPropagation()
+      if (now === PLACES.DESK) go(PLACES.SCREEN)
+      else if (now === PLACES.SCREEN && onBrowser(e)) { cursor(false); leave() }
+    },
+  }
 
   return (
-    <>
+    <group {...handlers}>
       <group matrixAutoUpdate={false} matrix={matrix}>
         <mesh geometry={parts.machine} material={plastic} castShadow receiveShadow />
-        <mesh
-          geometry={parts.glass}
-          material={glass}
-          onPointerMove={(e) => { if (live) document.body.style.cursor = onScreen(e) ? 'pointer' : '' }}
-          onPointerOut={() => { document.body.style.cursor = '' }}
-          onClick={(e) => {
-            if (!live || !onScreen(e)) return
-            e.stopPropagation()
-            document.body.style.cursor = ''
-            useRoom.getState().leave()
-          }}
-        />
+        <mesh name={GLASS} geometry={parts.glass} material={glass} />
         {/* Nothing it lights is behind it, so it needs no shadow to say so. */}
         <spotLight ref={light} target={aim} color="#dfe6f2" position={[0, 0, 0.1]}
           angle={1.35} penumbra={1} decay={2} intensity={0} />
@@ -102,6 +105,6 @@ export default function Computer({ layout, pathname }) {
       <mesh geometry={parts.keys} material={plastic} castShadow receiveShadow
         position={[layout.screen.position[0] - 0.12, DESK.top, layout.screen.position[2] + 0.82]}
         rotation-y={layout.screen.yaw} />
-    </>
+    </group>
   )
 }

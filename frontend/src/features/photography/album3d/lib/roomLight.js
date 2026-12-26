@@ -19,7 +19,8 @@
 // Uniform objects are shared by reference between every material, so one write
 // per frame reaches all of them.
 
-import { ShaderChunk, Vector2, Vector3 } from 'three'
+import { ShaderChunk, Vector2, Vector3, Vector4 } from 'three'
+import { DESK } from '../../../room/lib/desk.js'
 import {
   CASE_FRONT_Z, CASE_TOP_Y, CEILING_Y, FLOOR_Y, WALL_Z, shelfBoards,
 } from './room.js'
@@ -29,10 +30,14 @@ const BOARDS = shelfBoards()
 export const roomUniforms = {
   /** Which way is up the lamp's flex. Zero length switches the dome off. */
   uLampAxis: { value: new Vector3(0, 1, 0) },
+  /** Where the shade cuts the light off, as cosines from that axis. */
+  uLampRim: { value: new Vector2(0.10, 0.36) },
   /** 0 to 1, as lampLevel. */
   uLamp: { value: 0 },
   /** Inside faces of the bookcase, left and right. */
   uCaseX: { value: new Vector2(-1, 1) },
+  /** The desk seen from above: left, right, back, front. */
+  uDesk: { value: new Vector4(0, 0, 0, 0) },
 }
 
 // The same number under a second name: the pages declare theirs themselves.
@@ -40,6 +45,7 @@ roomUniforms.uLampLit = roomUniforms.uLamp
 
 const POINT_SHADOW = /* glsl */ `
   uniform vec3 uLampAxis;
+  uniform vec2 uLampRim;
   uniform float uLampLit;
 
   float roomNoise( vec2 p ) {
@@ -80,7 +86,7 @@ const POINT_SHADOW = /* glsl */ `
       float up = dot( dir, uLampAxis );
       // The rim, softened by the size of the bulb. What little gets through
       // the glass above it is what the last term leaves.
-      dome = mix( 1.0, 0.075, smoothstep( 0.10, 0.36, up ) );
+      dome = mix( 1.0, 0.075, smoothstep( uLampRim.x, uLampRim.y, up ) );
     }
 
     vec3 t = normalize( cross( dir, abs( dir.x ) > abs( dir.z ) ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ) );
@@ -145,6 +151,7 @@ const f = (n) => Number(n).toFixed(5)
 
 const OCCLUSION = /* glsl */ `
   uniform vec2 uCaseX;
+  uniform vec4 uDesk;
   varying vec3 vRoomPos;
 
   /** How much of the room a point can see: ambient light, and nothing else. */
@@ -162,6 +169,9 @@ const OCCLUSION = /* glsl */ `
       open *= 0.62 + 0.38 * ( 1.0 - exp( - max( side, 0.0 ) * 3.2 ) );
       open *= 0.7 + 0.3 * ( 1.0 - exp( - max( hi - p.y, 0.0 ) * 2.6 ) );
     }
+    // Under the desk, darker the further in.
+    if ( p.y < ${f(DESK.top - 0.01)} && p.x > uDesk.x + 0.01 && p.x < uDesk.y - 0.01 && p.z < uDesk.w && p.z > uDesk.z - 0.2 )
+      open *= 1.0 - 0.72 * smoothstep( 0.02, 1.4, uDesk.w - p.z );
     // Where the walls meet the floor and the ceiling, and behind the case.
     open *= 1.0 - 0.45 * exp( - max( p.y - ${f(FLOOR_Y)}, 0.0 ) * 1.1 ) * step( 0.02, p.y - ${f(FLOOR_Y)} );
     open *= 1.0 - 0.4 * exp( - max( ${f(CEILING_Y)} - p.y, 0.0 ) * 0.9 ) * step( 0.02, ${f(CEILING_Y)} - p.y );

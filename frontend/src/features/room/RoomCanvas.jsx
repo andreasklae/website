@@ -84,6 +84,12 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: true, stencil: false }}
         camera={{ fov: 30, position: [0, 0.10, 3.35], near: 0.1, far: 40 }}
         key={attempt}
+        // A click on nothing in particular is a step back.
+        onPointerMissed={() => {
+          const album = useAlbumStore.getState()
+          if (album.mode === MODES.COVER) album.close()
+          else if (album.mode === MODES.SHELF && useRoom.getState().phase === PHASES.ROOM) useRoom.getState().back()
+        }}
         onCreated={({ gl, scene, camera, invalidate }) => {
           renderer.current = gl
           redraw.current = invalidate
@@ -118,7 +124,7 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
           drawn in it, and gone when there are photographs to look at. */}
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${inRoom && mode === MODES.SHELF ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${inRoom && mode === MODES.SHELF && place !== PLACES.SCREEN ? 'opacity-100' : 'opacity-0'}`}
         style={{ background: 'radial-gradient(120% 95% at 56% 54%, transparent 48%, rgba(6,4,3,0.62) 100%)' }}
       />
 

@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react'
-import { PHASES, useRoom } from '../lib/store'
+import { BROWSER, PHASES, PLACES, useRoom } from '../lib/store'
 
 const SHOWN_MS = 6000
 
-/** Says how to get out, for a moment, on arriving and whenever Esc has nowhere left to go. */
+/**
+ * Says how to get out: for a moment on arriving, on coming close to the screen
+ * and whenever Esc has nowhere left to go, and for as long as the browser is
+ * being pointed at.
+ */
 export default function Message({ getText }) {
   const hint = useRoom((s) => s.hint)
   const phase = useRoom((s) => s.phase)
   const place = useRoom((s) => s.place)
+  const pointing = useRoom((s) => s.over === BROWSER)
   const [shown, setShown] = useState(false)
 
   useEffect(() => {
@@ -17,16 +22,20 @@ export default function Message({ getText }) {
     return () => clearTimeout(t)
   }, [hint])
 
-  const visible = shown && phase === PHASES.ROOM && place === 'room'
+  const here = phase === PHASES.ROOM && (place === PLACES.ROOM || place === PLACES.SCREEN)
+  const visible = here && (shown || pointing)
   return (
     <p
       role="status"
-      className={`pointer-events-none absolute inset-x-0 bottom-12 text-center font-serif text-base italic tracking-wide text-[#f2e4cb] transition-opacity duration-700 [text-shadow:0_1px_10px_rgba(0,0,0,0.9)] ${visible ? 'opacity-100' : 'opacity-0'}`}
+      className={`pointer-events-none absolute inset-x-0 bottom-8 text-center font-serif text-base italic tracking-wide text-[#f2e4cb] transition-opacity duration-700 ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      {hint > 0 && getText({
-        en: 'Click the browser on the computer to go back',
-        no: 'Klikk på nettleseren på datamaskinen for å gå tilbake',
-      })}
+      {hint > 0 && (
+        <span className="rounded-full bg-[#17120d]/70 px-5 py-2">
+          {place === PLACES.SCREEN
+            ? getText({ en: 'Click the browser to go back into the website', no: 'Klikk på nettleseren for å gå tilbake til nettsiden' })
+            : getText({ en: 'Click the browser on the computer to go back', no: 'Klikk på nettleseren på datamaskinen for å gå tilbake' })}
+        </span>
+      )}
     </p>
   )
 }

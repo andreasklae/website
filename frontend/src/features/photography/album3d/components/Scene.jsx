@@ -1,21 +1,26 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { lampLevel } from '../lib/lampLevel'
+import { LAMPS, lampLevel } from '../lib/lampLevel'
 import Moonlight from './Moonlight'
 import Furnishing from './Furnishing'
 import Resolution from './Resolution'
 import WarmUp from './WarmUp'
 import Shelf, { useShelfLayout } from './Shelf'
 import Room, { SLIDE_ROOM } from './Room'
-import Lamp from './Lamp'
+import Lamp, { shelfLamp } from './Lamp'
 import CameraRig from './CameraRig'
 import { useAlbumStore } from '../lib/store'
 import { lampX } from '../lib/lampPose'
 import Computer from '../../../room/components/Computer'
 import Desk from '../../../room/components/Desk'
 import Ready from '../../../room/components/Ready'
-import ShelfZone from '../../../room/components/ShelfZone'
-import { deskLayout, roomShot } from '../../../room/lib/desk'
+import DeskLamp from '../../../room/components/DeskLamp'
+import LampLight from '../../../room/components/LampLight'
+import Zone from '../../../room/components/Zone'
+import { deskLamp } from '../../../room/lib/bankersLamp'
+import { DESK, deskLayout, deskShot, roomShot } from '../../../room/lib/desk'
+import { PLACES } from '../../../room/lib/store'
+import { BOARD, CASE_BACK_Z, CASE_FRONT_Z, CASE_TOP_Y, FLOOR_Y } from '../lib/room'
 import DevStill from './DevStill'
 
 /**
@@ -33,13 +38,15 @@ import DevStill from './DevStill'
  */
 const FILL = 0.55
 const FILL_SKY = 0.75
+/** The desk lamp looks down, and sends less of its light round the room. */
+const FROM_DESK = 0.6
 
 function RoomFill() {
   const fill = useRef()
   const sky = useRef()
 
   useFrame(() => {
-    const t = lampLevel.value
+    const t = lampLevel.value * (lampLevel.which === LAMPS.DESK ? FROM_DESK : 1)
     if (fill.current) fill.current.intensity = t * FILL
     if (sky.current) sky.current.intensity = t * FILL_SKY
   })
@@ -67,11 +74,23 @@ export default function Scene({ shelf, album, language, pathname, host }) {
   const slot = layout.find((a) => a.id === activeId)
 
   const desk = useMemo(() => deskLayout(booksRight), [booksRight])
-  const shot = useMemo(() => roomShot(booksLeft, booksRight), [booksLeft, booksRight])
+  const shots = useMemo(() => ({
+    room: roomShot(booksLeft, booksRight), desk: deskShot(desk),
+  }), [booksLeft, booksRight, desk])
+  const lamps = useMemo(() => ({
+    [LAMPS.SHELF]: shelfLamp(lampX(booksRight, SLIDE_ROOM)), [LAMPS.DESK]: deskLamp(desk.lamp),
+  }), [booksRight, desk])
+  const zones = useMemo(() => ({
+    shelf: [
+      [booksLeft - 0.02 - BOARD, FLOOR_Y, CASE_BACK_Z],
+      [booksRight + SLIDE_ROOM + BOARD, CASE_TOP_Y, CASE_FRONT_Z + 0.2],
+    ],
+    desk: [[desk.left, FLOOR_Y, desk.back], [desk.right, DESK.top + 2.3, desk.front]],
+  }), [booksLeft, booksRight, desk])
 
   return (
     <>
-      <CameraRig shelfWidth={shelfWidth} room={shot} screen={desk.screen} host={host} />
+      <CameraRig shelfWidth={shelfWidth} shots={shots} screen={desk.screen} host={host} />
       {new URLSearchParams(location.search).has('still') && <DevStill />}
 
       <Resolution />
@@ -81,6 +100,8 @@ export default function Scene({ shelf, album, language, pathname, host }) {
       <hemisphereLight args={['#8ea3c0', '#2c2a2e', 0.42]} />
       <Moonlight />
       <RoomFill />
+      {/* Before the lamps, which show how brightly it burns. */}
+      <LampLight lamps={lamps} />
       {/* Clear of the case's right-hand upright, so it hangs beside the
           bookcase rather than in front of it. */}
       <Lamp x={lampX(booksRight, SLIDE_ROOM)} />
@@ -90,7 +111,9 @@ export default function Scene({ shelf, album, language, pathname, host }) {
         <Room booksLeft={booksLeft} booksRight={booksRight}
           furniture={(wood) => <Desk layout={desk} wood={wood} />} />
         <Computer layout={desk} pathname={pathname} />
-        <ShelfZone left={booksLeft} right={booksRight + SLIDE_ROOM} />
+        <DeskLamp foot={desk.lamp} />
+        <Zone place={PLACES.SHELF} box={zones.shelf} />
+        <Zone place={PLACES.DESK} box={zones.desk} />
         <Ready when={shelf.length > 0} />
         <Furnishing left={booksLeft - 0.02} right={booksRight + SLIDE_ROOM} />
         {/*

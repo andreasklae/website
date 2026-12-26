@@ -10,8 +10,10 @@ import { useMotion } from '../lib/motion'
 import { TURNED_X } from './AlbumBook'
 import { lampLevel } from '../lib/lampLevel'
 import { between, facingPose, pageMatrix, screenMatrix, toCss, windowRect } from '../../../room/lib/screen'
+import { SCREEN_BOX } from '../../../room/lib/desk'
+import { wheelSteps } from '../../../room/lib/wheel'
 import stage, { pageAspect, place as placePage } from '../../../room/lib/stage'
-import { PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
+import { BROWSER, PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
 import { travel } from '../../../room/lib/travel'
 
 /** Seconds from the page to the room, and back into it. */
@@ -94,8 +96,10 @@ function leanDistance(shot, focus, fov, aspect) {
 /** How far the view drifts with the pointer: at the shelf, and across the room. */
 const SHELF_PARALLAX = { x: 0.3, y: 0.12 }
 const ROOM_PARALLAX = { x: 0.55, y: 0.22 }
+const DESK_PARALLAX = { x: 0.34, y: 0.16 }
+const SCREEN_PARALLAX = { x: 0.05, y: 0.03 }
 
-export default function CameraRig({ shelfWidth = 1.4, room, screen, host }) {
+export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
   const mode = useAlbumStore((s) => s.mode)
   const narrow = useAlbumStore((s) => s.narrow)
   const side = useAlbumStore((s) => s.side)
@@ -117,13 +121,19 @@ export default function CameraRig({ shelfWidth = 1.4, room, screen, host }) {
   // listener is not passive because the page must not scroll underneath it.
   useEffect(() => {
     const el = gl.domElement
+    const steps = wheelSteps()
     const onWheel = (e) => {
       e.preventDefault()
       const { mode: now, shelfZoom: zoom, zoomShelfBy } = useAlbumStore.getState()
-      if (now !== MODES.SHELF || useRoom.getState().place !== PLACES.SHELF) return
+      const { place: here, over, go, back } = useRoom.getState()
+      if (now !== MODES.SHELF) return
       // As far back as the shelf goes, further back is the room.
-      if (e.deltaY > 0 && zoom <= ZOOM.min * 1.02) useRoom.getState().back()
-      else zoomShelfBy(Math.exp(-e.deltaY * 0.0016))
+      const zooming = here === PLACES.SHELF && !(e.deltaY > 0 && zoom <= ZOOM.min * 1.02)
+      if (zooming) zoomShelfBy(Math.exp(-e.deltaY * 0.0016))
+      // Out is a step back, and in is a step toward whatever is pointed at.
+      const step = steps(e.deltaY, e.timeStamp, zooming)
+      if (step < 0 && here !== PLACES.ROOM) back()
+      else if (step > 0 && over && over !== BROWSER) go(over)
     }
 
     let pinch = null
@@ -166,16 +176,33 @@ export default function CameraRig({ shelfWidth = 1.4, room, screen, host }) {
 
   const glass = useMemo(() => screenMatrix(screen), [screen])
 
-  /** Where you stand in the middle of the room, looking at the whole of it. */
-  const roomPose = (aspect) => {
-    const distance = Math.min(MAX_DISTANCE, fitDistance(camera.fov, aspect, room.box, room.pad))
-    const dx = pointer.x * ROOM_PARALLAX.x
-    const dy = pointer.y * ROOM_PARALLAX.y
-    const [x, y, z] = room.target
+  /** Standing in the middle of the room, or at the desk, looking at all of it. */
+  const poseAt = (shot, parallax, aspect) => {
+    const distance = Math.min(MAX_DISTANCE, fitDistance(camera.fov, aspect, shot.box, shot.pad))
+    const dx = pointer.x * parallax.x
+    const dy = pointer.y * parallax.y
+    const [x, y, z] = shot.target
     return {
-      position: [x + dx, room.height + dy, distance],
+      position: [x + dx, shot.height + dy, distance],
       look: [x + dx * 0.35, y + dy * 0.35, z],
     }
+  }
+  const roomPose = (aspect) => poseAt(shots.room, ROOM_PARALLAX, aspect)
+
+  /** Close up on the screen, square on to it. */
+  const screenPose = (aspect) => {
+    const distance = fitDistance(camera.fov, aspect, SCREEN_BOX, 1)
+    const at = (x, y, z) => new Vector3(x, y, z).applyMatrix4(glass).toArray()
+    return {
+      position: at(pointer.x * SCREEN_PARALLAX.x, pointer.y * SCREEN_PARALLAX.y, distance),
+      look: at(0, 0, 0),
+    }
+  }
+
+  const POSES = {
+    [PLACES.ROOM]: roomPose,
+    [PLACES.DESK]: (aspect) => poseAt(shots.desk, DESK_PARALLAX, aspect),
+    [PLACES.SCREEN]: screenPose,
   }
 
   /** The page, laid on the glass for wherever the camera now is. */
@@ -196,8 +223,11 @@ export default function CameraRig({ shelfWidth = 1.4, room, screen, host }) {
         ? { position: new Vector3(...far.position), look: new Vector3(...far.look) }
         : { position: camera.position.clone(), look: current.current.clone() }
       trip.t = 0
+      // From close up there is less of the way left, though never none.
+      const ratio = trip.from.position.distanceTo(near.look) / near.position.distanceTo(near.look)
+      trip.share = MathUtils.clamp(Math.log(ratio) / Math.log(9), 0.5, 1)
     } else {
-      trip.t = Math.min(1, trip.t + delta / (entering ? PULL_BACK : GO_IN))
+      trip.t = Math.min(1, trip.t + delta / ((entering ? PULL_BACK : GO_IN) * trip.share))
     }
     travel.s = entering ? ease(trip.t) : 1 - ease(trip.t)
     const { position, look } = between(near, trip.from, travel.s, trip.pose)
@@ -225,8 +255,8 @@ export default function CameraRig({ shelfWidth = 1.4, room, screen, host }) {
   /** Easing toward wherever this place, and what you are doing there, puts you. */
   const standing = (delta, aspect) => {
     let moving = false
-    if (place === PLACES.ROOM) {
-      const { position, look } = roomPose(aspect)
+    if (place !== PLACES.SHELF) {
+      const { position, look } = POSES[place](aspect)
       if (phase === PHASES.WAITING) {
         // Nobody is watching: be there already.
         camera.position.set(...position)

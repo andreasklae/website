@@ -186,7 +186,9 @@ export default function Room({ booksLeft, booksRight, furniture }) {
       <Tapestry midX={midX} width={ROOM_W} />
 
       {/* The whole bookcase is one mesh: it never moves, so it is one draw. */}
-      <mesh geometry={joinery} material={oak} castShadow receiveShadow />
+      <mesh geometry={joinery} material={oak} castShadow receiveShadow
+        // A click on it is not a click on empty room, which would step back.
+        onClick={() => {}} />
       {furniture?.(oak)}
     </group>
   )

@@ -1,6 +1,6 @@
 # The room: a 3D version of the whole website
 
-**Status: approved 2026-12-26. Step 1 is built, waiting for Andreas to look at it.**
+**Status: approved 2026-12-26. Steps 1 and 2 are built. Step 2 is waiting for Andreas to look at it.**
 Builds on the album room described in [3D-ALBUM-ROADMAP.md](3D-ALBUM-ROADMAP.md),
 whose §6 holds the lighting and performance rules that still apply.
 
@@ -63,12 +63,7 @@ Chosen:
 
 ## 4. How the parts are made
 
-**The browser on the screen.** The riskiest part, so it is tried first. An iframe of
-the site at 1280x800 was tested over the running room on 2026-12-26: it loaded in
-182 ms, stayed sharp and scrolled, and caused no redraws at rest. Not tested: placing
-it in the scene, or the moment of change. Preferred if it works: move the live page
-itself, so nothing is loaded twice. The iframe is the fallback. It needs a mode
-without the switch, so a room can never open inside the room.
+**The browser on the screen** is the live page itself, moved, not an iframe. See §8.
 
 **The computer.** Its screen has a fixed, squarer shape; the browser is a window on a
 plain desktop, so any viewport shape fits, and the later operating system has a place.
@@ -78,8 +73,8 @@ An original design, not a copy of a real product.
 force the room to redraw forever, which is what made the album slow.
 
 **The lamps.** Only one is lit at a time, so one shadow-casting lamp is paid for. The
-light goes out before the other comes on. `roomLight.js` holds one lamp's values and
-knows only the bookcase; both must be widened to the desk.
+light goes out before the other comes on. In code there is a single light, and it
+changes places in the dark: `room/components/LampLight.jsx`.
 
 **The bottle.** Painted glass: edge shine and a highlight. Real refraction draws the
 scene twice.
@@ -159,3 +154,20 @@ for visitors on phones.
   Both read `pageAspect()` in the same frame; read at render time, the frame lagged a
   resize and left black strips.
 - Not tested: Safari, Firefox, Windows, reduced motion, Norwegian text.
+
+**Step 2, 2026-12-26.** The desk, the close-up of the screen, and the green lamp.
+
+- Places and steps back are in `lib/store.js`; poses in `CameraRig.jsx`. Scrolling out
+  is a step back, scrolling in goes to what is pointed at. One flick is one step
+  (`lib/wheel.js`).
+- From the shelf you can click the desk and the other way round, without stepping back.
+- In the room view, clicking the browser goes straight back to the website, as the
+  message says. Anywhere else on the desk walks there. At the desk, the same click
+  comes closer, and the next one leaves. Chosen, open to objection.
+- The green lamp was modelled now rather than in step 3, because its light depends on
+  its shape. Its shade casts no shadow: where it cuts the light is calculated. Its stem
+  and chain cast none either, since that close to the bulb they only speckled.
+- Measured as in step 1: walking 16.7 ms a frame (95th percentile 19 to 24), 0 redraws
+  at rest in every place, back on the website 1.8 s after clicking from the close-up.
+- For step 3: flat facets on the computer's bevel show close up, and the film camera's
+  metal glows in the dark room.
