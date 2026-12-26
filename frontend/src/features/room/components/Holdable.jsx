@@ -14,6 +14,13 @@ const REACH = 0.85
 const ease = (t) => t * t * (3 - 2 * t)
 const toward = (from, to, by) => from + Math.sign(to - from) * Math.min(Math.abs(to - from), by)
 
+/** Remembers which of its meshes throw a shadow before the first time that is changed. */
+const casting = (g, on) => g.traverse((o) => {
+  if (!o.isMesh) return
+  o.userData.casts ??= o.castShadow
+  o.castShadow = on && o.userData.casts
+})
+
 const handAt = new Vector3()
 const ahead = new Vector3()
 const turned = new Quaternion()
@@ -27,10 +34,11 @@ const euler = new Euler(0, 0, 0, 'YXZ')
  * `reach` is the box that fills the view when it is held, `turn` how far the
  * mouse turns it each way, and `lean` how it is held to begin with. `amount`,
  * if given, is a ref that follows how far into the hand it is. `middle` is how
- * far above its own origin to hold it, for what stands on its foot.
+ * far above its own origin to hold it, for what stands on its foot. `arc` is how
+ * high it goes on its way, and `grip` a ref told how it is being turned.
  */
 export default function Holdable({
-  id, rest, reach, pad = 1.12, turn = [0.3, 0.2], lean = 0, lift = 0.05, middle = 0, onUse, amount, children,
+  id, rest, reach, pad = 1.12, turn = [0.3, 0.2], lean = 0, lift = 0.05, middle = 0, arc = 0.3, onUse, amount, grip, children,
 }) {
   const group = useRef()
   const size = useThree((s) => s.size)
@@ -64,10 +72,11 @@ export default function Holdable({
         .addScaledVector(camera.up, -middle)
       turned.setFromEuler(euler.set(lean + s.pitch, s.yaw, 0)).premultiply(camera.quaternion)
     }
+    if (grip) Object.assign(grip.current, { t, yaw: s.yaw, pitch: s.pitch })
     const g = group.current
     g.position.lerpVectors(at.position, s.t > 0 ? handAt : at.position, t)
     // Up off the desk before it comes nearer.
-    g.position.y += Math.sin(Math.PI * t) * 0.3 * (1 - t) + ease(s.up) * lift
+    g.position.y += Math.sin(Math.PI * t) * arc * (1 - t) + ease(s.up) * lift
     if (s.t > 0) g.quaternion.slerpQuaternions(at.turn, turned, t)
     else g.quaternion.copy(at.turn)
     // In your hand it is out of the lamp's light, and throws no shadow. So the
@@ -76,7 +85,7 @@ export default function Holdable({
     const near = s.t < 0.6
     if (near !== s.casts) {
       s.casts = near
-      g.traverse((o) => { if (o.isMesh) o.castShadow = near && (o.userData.casts ??= o.castShadow) })
+      casting(g, near)
     }
     if (moved) gl.shadowMap.needsUpdate = true
     return moved || turning

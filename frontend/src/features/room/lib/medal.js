@@ -1,10 +1,13 @@
-// A medal from the Norwegian championships in gymnastics, after a photograph.
+// A medal from the Norwegian championships in gymnastics, after photographs.
 //
-// Struck gold: the word NORGESMESTER round the top, laurel up both sides, and
-// the federation's plate in the middle. A second line of text along the foot
-// cannot be read in the photograph, so it is left off.
+// Struck gold: the word NORGESMESTER round the top, the federation's name round
+// the foot, laurel up both sides, and in the middle the federation's plate: hard
+// white enamel, its colours kept apart by thin lines of metal.
 
-import { BufferGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Shape, ExtrudeGeometry, Path, Vector2 } from 'three'
+import {
+  BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, LatheGeometry, Matrix4, Path, PlaneGeometry, Shape,
+  Vector2, Vector3,
+} from 'three'
 import { Assembly } from '../../photography/album3d/lib/assemble.js'
 import { seeded } from '../../photography/album3d/lib/material.js'
 
@@ -16,6 +19,8 @@ export const SLOT = { y: 0.222, w: 0.15 }
 export const DROP = 0.62
 
 const FACE = 0.158
+/** The plate, in the medal's own measure: 22 by 28 mm of its 65. */
+const PLATE = { w: 0.118, h: 0.154, y: 0.012, z: MEDAL.thick * 0.33 + 0.0042 }
 
 /** The body: a rim standing round two sunk faces, and the bar at the top. */
 export function medalBody() {
@@ -35,7 +40,24 @@ export function medalBody() {
   const b = new ExtrudeGeometry(bar, { depth: 0.012, bevelEnabled: true, bevelSize: 0.0025, bevelThickness: 0.0025, bevelSegments: 2 })
   build.add(b, new Matrix4().makeTranslation(0, 0, -0.006))
   b.dispose()
+  // The frame the enamel is poured into.
+  const frame = new BoxGeometry(PLATE.w + 0.0045, PLATE.h + 0.0045, 0.006)
+  build.add(frame, new Matrix4().makeTranslation(0, PLATE.y, PLATE.z - 0.0034))
+  frame.dispose()
   return build.build()
+}
+
+/** The enamel: a hair higher in the middle than at its edges, as it sets. */
+export function medalPlate() {
+  const g = new PlaneGeometry(PLATE.w, PLATE.h, 10, 12)
+  const p = g.attributes.position
+  const n = g.attributes.normal
+  for (let i = 0; i < p.count; i++) {
+    const [x, y] = [p.getX(i) / PLATE.w, p.getY(i) / PLATE.h]
+    const v = new Vector3(x * 0.2, y * 0.24, 1).normalize()
+    n.setXYZ(i, v.x, v.y, v.z)
+  }
+  return g.translate(0, PLATE.y, PLATE.z)
 }
 
 /** One face, a disc with the picture square on it. */
@@ -147,21 +169,33 @@ function sandblast(ctx, s) {
   ctx.putImageData(image, 0, 0)
 }
 
-/** The word round the top. */
-function title(ctx, s, colour) {
-  const word = 'NORGESMESTER'
-  ctx.fillStyle = colour
+/**
+ * Letters along a circle, from the middle outwards, each as wide as it is.
+ * Round the foot they stand with their feet outward.
+ */
+function around(ctx, s, word, { r, size, sweep, foot = false }) {
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = `700 ${s * 0.088}px "Helvetica Neue", Arial, sans-serif`
+  ctx.font = `700 ${s * size}px "Helvetica Neue", Arial, sans-serif`
+  const widths = [...word].map((c) => ctx.measureText(c).width)
+  const loose = (sweep * r * s - widths.reduce((a, b) => a + b, 0)) / (word.length - 1)
+  let along = -(sweep * r * s) / 2
   each(word.length, (i) => {
-    const a = (i - (word.length - 1) / 2) * 0.205
+    const a = (along + widths[i] / 2) / (r * s)
+    along += widths[i] + loose
     ctx.save()
-    ctx.translate(s / 2 + Math.sin(a) * s * 0.4, s / 2 - Math.cos(a) * s * 0.4)
-    ctx.rotate(a)
+    ctx.translate(s / 2 + Math.sin(a) * s * r, s / 2 + (foot ? 1 : -1) * Math.cos(a) * s * r)
+    ctx.rotate(foot ? -a : a)
     ctx.fillText(word[i], 0, 0)
     ctx.restore()
   })
+}
+
+/** What is written on it. */
+function lettering(ctx, s, colour) {
+  ctx.fillStyle = colour
+  around(ctx, s, 'NORGESMESTER', { r: 0.418, size: 0.088, sweep: 2.2 })
+  around(ctx, s, 'NORGES GYMNASTIKK- OG TURNFORBUND', { r: 0.436, size: 0.05, sweep: 3.0, foot: true })
 }
 
 /**
@@ -171,58 +205,47 @@ function title(ctx, s, colour) {
 export function paintRelief(ctx, s, back = false) {
   ctx.fillStyle = '#4a4a4a'
   ctx.fillRect(0, 0, s, s)
-  const c = s / 2
-  ctx.strokeStyle = '#8c8c8c'
-  ctx.lineWidth = s * 0.008
-  ctx.beginPath()
-  ctx.arc(c, c, s * 0.475, 0, 7)
-  ctx.stroke()
+  laurel(ctx, s, back)
+  if (!back) lettering(ctx, s, '#ececec')
+  sandblast(ctx, s)
+}
 
-  // Laurel: a stalk up each side, with leaves in pairs.
-  const from = back ? 0.03 : 0.06
+/** A branch up each side, in overlapping pairs of leaves with a rib down each. */
+function laurel(ctx, s, back, flat = null) {
+  const c = s / 2
+  const from = back ? 0.03 : 0.1
+  const sweep = back ? 2.3 : 1.72
+  const count = back ? 13 : 10
   for (const side of [-1, 1]) {
-    ctx.strokeStyle = '#a8a8a8'
-    ctx.lineWidth = s * 0.008
-    ctx.beginPath()
     const at = (t) => {
-      const a = Math.PI / 2 + side * (from + t * (back ? 2.3 : 1.35))
-      return [c + Math.cos(a) * s * 0.35, c + Math.sin(a) * s * 0.35, a]
+      const a = Math.PI / 2 + side * (from + t * sweep)
+      return [c + Math.cos(a) * s * 0.318, c + Math.sin(a) * s * 0.318, a]
     }
-    each(40, (i) => { const [x, y] = at(i / 39); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y) })
-    ctx.stroke()
-    const count = back ? 13 : 9
     each(count, (i) => {
-      const [x, y, a] = at((i + 0.6) / count)
+      const [x, y, a] = at(i / count)
       const along = a + (side * Math.PI) / 2
+      const len = s * (0.094 - Math.abs(i / count - 0.45) * 0.03)
       for (const out of [-1, 1]) {
         ctx.save()
         ctx.translate(x, y)
-        ctx.rotate(along + out * 0.42)
-        const len = s * (0.072 - i * 0.0018)
+        ctx.rotate(along + out * 0.36)
         const g = ctx.createLinearGradient(0, -len * 0.2, 0, len * 0.2)
-        g.addColorStop(0, '#b8b8b8'); g.addColorStop(0.5, '#f2f2f2'); g.addColorStop(1, '#9c9c9c')
-        ctx.fillStyle = g
+        g.addColorStop(0, '#a0a0a0'); g.addColorStop(0.42, '#eeeeee'); g.addColorStop(0.5, '#8a8a8a')
+        g.addColorStop(0.58, '#eeeeee'); g.addColorStop(1, '#a0a0a0')
+        ctx.fillStyle = flat ?? g
         ctx.beginPath()
         ctx.moveTo(0, 0)
-        ctx.quadraticCurveTo(len * 0.5, -len * 0.34, len, 0)
-        ctx.quadraticCurveTo(len * 0.5, len * 0.34, 0, 0)
+        ctx.quadraticCurveTo(len * 0.45, -len * 0.4, len, 0)
+        ctx.quadraticCurveTo(len * 0.45, len * 0.4, 0, 0)
         ctx.fill()
+        if (!flat) { ctx.strokeStyle = '#565656'; ctx.lineWidth = s * 0.003; ctx.stroke() }
         ctx.restore()
       }
     })
   }
-  if (back) { sandblast(ctx, s); return }
-
-  title(ctx, s, '#ececec')
-  // The plate stands proud of all of it.
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(c - PLATE.w * s / 2, c - PLATE.up * s, PLATE.w * s, PLATE.h * s)
-  sandblast(ctx, s)
 }
 
-const PLATE = { w: 0.29, h: 0.46, up: 0.265 }
-
-const NAVY = '#1b3664'
+const NAVY = '#1c3677'
 const RED = '#cf2035'
 /**
  * The mark of Norges Gymnastikk- og Turnforbund, drawn over the one on
@@ -238,39 +261,59 @@ const MARK = {
     [NAVY, 'M273 291C300 330 310 370 308 415C295 540 180 690 78 777C70 770 68 750 70 737C200 600 275 470 270 320Z'],
     [RED, 'M131 67C250 170 318 290 318 410C316 560 260 680 185 767C290 700 350 600 352 480L352 350C320 210 220 110 131 67Z'],
     [RED, 'M511 105C430 140 370 240 351 350L351 480C353 505 362 525 376 538C360 536 349 538 349 547C352 625 440 735 511 776C458 706 415 640 389 553C405 566 420 570 437 569C475 567 498 545 497 512C497 475 482 453 452 453C420 454 408 480 415 500C420 515 435 520 445 526C443 515 437 508 441 495C446 478 462 480 463 500C464 525 452 543 435 543C400 535 383 480 383 415C383 300 430 180 511 105Z'],
-    [NAVY, 'M0 830H583V840H0Z'],
   ],
 }
 
 /** What the medal is struck in. */
 export const GOLD = '#e8bd62'
 
-/** What of the face is metal, in blue: all of it but the enamel, which reads as a dull brown if it is. */
-export function paintMetal(ctx, s) {
-  ctx.fillStyle = '#0000ff'
-  ctx.fillRect(0, 0, s, s)
-  const b = 0.012
-  ctx.fillStyle = '#000000'
-  ctx.fillRect(s * (0.5 - PLATE.w / 2 + b), s * (0.5 - PLATE.up + b), s * (PLATE.w - b * 2), s * (PLATE.h - b * 2))
-}
-
-/** The face's colour: bare gold, but for the plate, which is enamelled. */
-export function paintEnamel(ctx, s) {
+/** The face's colour: bare gold, a little darker in the hollows and brighter where it is rubbed. */
+export function paintFace(ctx, s) {
   ctx.fillStyle = GOLD
   ctx.fillRect(0, 0, s, s)
-  // Polished where it stands up.
-  title(ctx, s, '#fff0bd')
-  const c = s / 2
-  const [x, y, w, h] = [c - (PLATE.w * s) / 2, c - PLATE.up * s, PLATE.w * s, PLATE.h * s]
-  const b = s * 0.012
-  ctx.fillStyle = '#eef0f6'
-  ctx.fillRect(x + b, y + b, w - b * 2, h - b * 2)
   ctx.save()
-  ctx.translate(x + w * 0.08, y + h * 0.075)
-  ctx.scale((w * 0.84) / MARK.w, (h * 0.86) / MARK.h)
-  for (const [colour, d] of MARK.shapes) { ctx.fillStyle = colour; ctx.fill(new Path2D(d)) }
+  ctx.shadowColor = 'rgba(92,58,10,0.85)'
+  ctx.shadowBlur = s * 0.009
+  lettering(ctx, s, '#fff0bd')
+  laurel(ctx, s, false, '#f6d78a')
+  ctx.restore()
+  laurel(ctx, s, false, '#f6d78a')
+  lettering(ctx, s, '#fff0bd')
+}
+
+/**
+ * The plate, painted three times over: its `colour`, its `finish` (green is how
+ * rough, blue is how much of it is metal) and its `height`.
+ */
+const PLATE_INK = {
+  colour: { white: '#f3f6fa', line: '#f0cf80', black: '#26272c' },
+  finish: { white: 'rgb(0,16,0)', enamel: 'rgb(0,16,0)', line: 'rgb(0,60,225)', black: 'rgb(0,74,215)' },
+  height: { white: '#8c8c8c', enamel: '#828282', line: '#ffffff', black: '#ffffff' },
+}
+/** How finely it is painted: it is what you look at when you hold the medal. */
+export const PLATE_PX = [512, 668]
+
+export function paintPlate(ctx, w, h, as) {
+  const ink = PLATE_INK[as]
+  ctx.fillStyle = ink.white
+  ctx.fillRect(0, 0, w, h)
+  const k = (h * 0.87) / MARK.h
+  ctx.save()
+  ctx.translate(w * 0.53 - (MARK.w * k) / 2, h * 0.06)
+  ctx.scale(k, k)
+  ctx.lineJoin = 'round'
+  for (const [colour, d] of MARK.shapes) {
+    const path = new Path2D(d)
+    ctx.strokeStyle = ink.line
+    ctx.lineWidth = 11
+    ctx.stroke(path)
+    ctx.fillStyle = ink.enamel ?? colour
+    ctx.fill(path)
+  }
+  // The rule and the letters are metal, and blackened.
+  ctx.fillStyle = ink.black
+  ctx.fillRect(0, 826, 583, 17)
   ctx.font = '700 137px Verdana, "Helvetica Neue", Arial, sans-serif'
-  ctx.fillStyle = NAVY
   ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
   each(4, (i) => ctx.fillText('NGTF'[i], [107, 242, 370, 487][i], 998, 104))

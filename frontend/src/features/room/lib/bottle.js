@@ -3,15 +3,14 @@
 // It lies along x with its neck to the right. Origin at the middle of its body.
 
 import {
-  BufferGeometry, Color, CustomBlending, CylinderGeometry, DoubleSide, ExtrudeGeometry,
+  BufferGeometry, CustomBlending, CylinderGeometry, DoubleSide, ExtrudeGeometry,
   Float32BufferAttribute, LatheGeometry, Matrix4, OneFactor, OneMinusSrcAlphaFactor, ShaderMaterial, Shape, SplineCurve, TorusGeometry, Vector2,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Assembly } from '../../photography/album3d/lib/assemble.js'
 import { grain } from '../../photography/album3d/lib/joinery.js'
+import { SEA, swell } from './ocean.js'
 
-/** The sea's level, below the middle. */
-export const SEA = -0.115
 export const OUTSIDE = { r: 0.3, left: -0.55, right: 0.92 }
 
 const alongX = new Matrix4().makeRotationZ(-Math.PI / 2)
@@ -52,82 +51,66 @@ export function fittings() {
   return build.build()
 }
 
-/** How high the water stands at a point, over its level. Calm, with a bow wave. */
-export function swell(x, z, bow, half) {
-  const wave = Math.sin(x * 31 + z * 9) * 0.0042 + Math.sin(x * 17 - z * 37 + 1.3) * 0.0036 + Math.sin(x * 58 + z * 71) * 0.0014
-  // Thrown up at the stem, and falling away down her sides.
-  const back = bow - x
-  const off = Math.abs(z) - half * Math.min(1, Math.max(0, back) / 0.2)
-  const thrown = back > -0.02 ? 0.013 * Math.exp(-Math.abs(off - back * 0.1) * 60) * Math.exp(-back * 3.4) : 0
-  return wave + thrown
-}
-
-/** The sea: a lump of tinted putty, filling the bottom of the bottle to the glass. */
-export function sea(bow, half) {
+/**
+ * The sea, filling the bottom of the bottle out to the glass, as it lies when
+ * nothing moves it. `aSea` tells the shader in ocean.js what each corner is part
+ * of, and there the same sums are done again for every moment.
+ */
+export function sea() {
   const position = []
-  const colour = []
+  const normal = []
+  const part = []
   const index = []
-  const deep = new Color('#0d3b52')
-  const pale = new Color('#3f8b9e')
-  const foam = new Color('#eef6f4')
-  const c = new Color()
   const from = -0.541
+  // Up into the shoulder, as far as a wave can reach.
   let to = 0.4
-  while (inside(to) > -SEA + 0.004) to += 0.002
-  const [nx, nz] = [120, 44]
-  const put = (x, y, z) => { position.push(x, y, z); colour.push(c.r, c.g, c.b) }
-  for (let i = 0; i <= nx; i++) {
-    const x = from + ((to - from) * i) / nx
-    const width = Math.sqrt(Math.max(1e-6, inside(x) ** 2 - SEA * SEA))
-    for (let j = 0; j <= nz; j++) {
-      const z = (j / nz - 0.5) * 2 * width
-      // Flat where it meets the glass, or it would come through.
-      const y = swell(x, z, bow, half) * Math.min(1, (width - Math.abs(z)) * 40)
-      const back = bow - x
-      const beside = Math.abs(z) - half
-      const wash = back > -0.03
-        ? Math.exp(-Math.abs(beside - back * 0.09) * 46) * Math.exp(-back * 1.5) + 0.75 * Math.exp(-Math.max(0, beside) * 90) * (back < 0.86 ? 1 : Math.exp(-(back - 0.86) * 9))
-        : 0
-      const speck = Math.sin(x * 211 + z * 97) * Math.sin(x * 83 - z * 301)
-      c.copy(deep).lerp(pale, Math.min(1, Math.max(0, 0.35 + y * 60)))
-        .lerp(foam, Math.min(1, Math.max(0, wash * (0.75 + speck * 0.5) + (y > 0.007 ? 0.3 : 0))))
-      put(x, SEA + y, z)
-      if (i < nx && j < nz) {
-        const a = i * (nz + 1) + j
-        index.push(a, a + 1, a + nz + 1, a + 1, a + nz + 2, a + nz + 1)
+  while (inside(to) > 0.094) to += 0.002
+  const top = (x, z, r) => Math.min(0, Math.max(-r, SEA + swell(x, z, 0)))
+  const grid = (rows, cols, corner) => {
+    const start = position.length / 3
+    for (let i = 0; i <= rows; i++) {
+      for (let j = 0; j <= cols; j++) {
+        const { at, facing, is } = corner(i / rows, j / cols)
+        position.push(...at); normal.push(...facing); part.push(...is)
+        if (i < rows && j < cols) {
+          const a = start + i * (cols + 1) + j
+          index.push(a, a + 1, a + cols + 1, a + 1, a + cols + 2, a + cols + 1)
+        }
       }
     }
   }
-  // Under it, down against the glass: clear near the top, dark below.
-  const start = position.length / 3
-  const [mx, mj] = [60, 24]
-  for (let i = 0; i <= mx; i++) {
-    const x = from + ((to - from) * i) / mx
-    const r = Math.max(-SEA + 0.0005, inside(x))
-    const a0 = Math.asin(-SEA / r)
-    for (let j = 0; j <= mj; j++) {
-      const a = Math.PI + a0 + (j / mj) * (Math.PI - 2 * a0)
-      const y = Math.sin(a) * r
-      const depth = Math.min(1, Math.max(0, SEA - y) / 0.18)
-      c.copy(pale).lerp(deep, depth ** 0.6).multiplyScalar(1.15 + 0.12 * Math.sin(a * 7 + x * 23) * Math.sin(x * 41))
-      put(x, y, Math.cos(a) * r)
-      if (i < mx && j < mj) {
-        const b = start + i * (mj + 1) + j
-        index.push(b, b + mj + 1, b + 1, b + 1, b + mj + 1, b + mj + 2)
-      }
-    }
-  }
+  const half = (r) => Math.sqrt(Math.max(0, r * r - SEA * SEA))
+  const across = (r, y) => Math.sqrt(Math.max(0, r * r - y * y))
+  grid(150, 56, (a, b) => {
+    const x = from + (to - from) * a
+    const r = inside(x)
+    const u = b * 2 - 1
+    const y = top(x, u * half(r), r)
+    return { at: [x, y, u * across(r, y)], facing: [0, 1, 0], is: [r, u, 0, 0] }
+  })
+  // Under it, down against the glass and up the other side.
+  grid(150, 28, (a, b) => {
+    const x = from + (to - from) * a
+    const r = inside(x)
+    const s = 1 - b
+    const start = Math.PI - Math.asin(top(x, -half(r), r) / r)
+    const end = Math.PI * 2 + Math.asin(top(x, half(r), r) / r)
+    const t = start + (end - start) * s
+    return { at: [x, Math.sin(t) * r, Math.cos(t) * r], facing: [0, Math.sin(t), Math.cos(t)], is: [r, s, 0, 1] }
+  })
   // And closed off against the foot.
-  const cap = position.length / 3
-  c.copy(deep).lerp(pale, 0.35)
-  put(from, SEA - 0.05, 0)
-  for (let j = 0; j <= mj; j++) put(...position.slice((start + j) * 3, (start + j) * 3 + 3))
-  for (let j = 0; j <= mj; j++) index.push(cap, cap + 1 + ((j + 1) % (mj + 1)), cap + 1 + j)
+  grid(1, 40, (a, b) => {
+    const r = inside(from)
+    const u = b * 2 - 1
+    const y = top(from, u * half(r), r)
+    const z = u * across(r, y)
+    return { at: [from, y + (-across(r, z) - y) * (1 - a), z], facing: [-1, 0, 0], is: [r, u, 1 - a, 2] }
+  })
   const g = new BufferGeometry()
   g.setAttribute('position', new Float32BufferAttribute(position, 3))
-  g.setAttribute('color', new Float32BufferAttribute(colour, 3))
+  g.setAttribute('normal', new Float32BufferAttribute(normal, 3))
+  g.setAttribute('aSea', new Float32BufferAttribute(part, 4))
   g.setIndex(index)
-  g.computeVertexNormals()
   return g
 }
 

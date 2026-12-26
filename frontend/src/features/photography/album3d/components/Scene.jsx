@@ -27,7 +27,7 @@ import Thesis from '../../../room/components/Thesis'
 import { deskLamp } from '../../../room/lib/bankersLamp'
 import { DESK, deskLayout, deskShot, roomShot } from '../../../room/lib/desk'
 import { PLACES } from '../../../room/lib/store'
-import { BOARD, CASE_BACK_Z, CASE_FRONT_Z, CASE_TOP_Y, FLOOR_Y } from '../lib/room'
+import { BESIDE, BOARD, CASE_BACK_Z, CASE_FRONT_Z, CASE_TOP_Y, FLOOR_Y } from '../lib/room'
 import DevStill from './DevStill'
 
 /**
@@ -119,11 +119,11 @@ export default function Scene({ shelf, album, language, pathname, host }) {
           furniture={(wood) => (
             <>
               <Desk layout={desk} wood={wood} />
-              <Bottle x={booksRight + 0.74} wood={wood} />
+              <Bottle x={booksRight + BESIDE.bottle} wood={wood} />
             </>
           )} />
-        <Medal x={booksRight + 1.44} />
-        <Pentax x={booksRight + SLIDE_ROOM - 0.45} />
+        <Medal x={booksRight + BESIDE.medal} />
+        <Pentax x={booksRight + BESIDE.camera} />
         <Folder place={desk.folder} language={language} />
         <Thesis place={desk.thesis} />
         <Cards place={desk.cards} language={language} />

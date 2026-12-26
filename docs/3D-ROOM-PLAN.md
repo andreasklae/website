@@ -1,6 +1,6 @@
 # The room: a 3D version of the whole website
 
-**Status: approved 2026-12-26. All six steps are built. Andreas's first round of review is in §8; the shelf is next.**
+**Status: approved 2026-12-26. All six steps are built. Andreas's rounds of review are in §8.**
 Builds on the album room described in [3D-ALBUM-ROADMAP.md](3D-ALBUM-ROADMAP.md),
 whose §6 holds the lighting and performance rules that still apply.
 
@@ -32,9 +32,9 @@ bookshelf. Clicking that browser goes back into it.
 | On the desk | Résumé folder, Rolodex, thesis |
 | Rolodex | One card each: email (copy button), phone, GitHub, LinkedIn, Instagram. Links open a new tab. It goes round and round |
 | Thesis | Only the front cover for now. Made so pages can be turned later |
-| Ship in a bottle | KV Sortland, simplified. A click picks it up, the mouse turns it |
+| Ship in a bottle | KV Sortland, simplified, on a moving sea. A click picks it up, the mouse turns it |
 | Medal | One, on the shelf |
-| Camera | A Pentax KX, after his photographs |
+| Camera | A Pentax KX, after his photographs. Picked up and turned like the bottle |
 | Floor | Light wood |
 | Anything else | No |
 
@@ -100,8 +100,9 @@ Used to look at, not shipped with the site.
 **The medal.** Gold, a red ribbon with a white, blue and white stripe down the
 middle, a slotted bar, raised "NORGESMESTER" along the top, laurel on both sides, and
 the federation's plate, whose mark is traced from the logo on
-[gymogturn.no](https://gymogturn.no/assets/logo-ngtf.png), read 2026-12-26. The line along the bottom edge is left out:
-it cannot be read in the photo.
+[gymogturn.no](https://gymogturn.no/assets/logo-ngtf.png), read 2026-12-26. *(Corrected 2026-12-26: this said the bottom line was left out as unreadable.
+Better photographs from Andreas show it: NORGES GYMNASTIKK- OG TURNFORBUND.)*
+The plate is glossy white enamel, its rule and letters blackened metal.
 
 **The thesis cover** is the thesis's own front page, marked as a draft, as read
 2026-12-26: "The Wrong Question", "Agent Productivity as an Infrastructure Problem",
@@ -222,11 +223,27 @@ for visitors on phones.
 - The cards go round: `leaf` counts on past the last card, and `behind()` in
   `lib/cardIndex.js` gives each its place. A card changes from the front pile to the back
   one while it is hidden among the blank ones.
-- The camera is a Pentax KX at its real size (`lib/pentax.js`, in millimetres). It cannot
-  be picked up. The serial numbers in the photographs were left out.
+- The camera is a Pentax KX at its real size (`lib/pentax.js`, in millimetres). The serial numbers in the photographs were left out.
 - The floor is pale oak herringbone (`album3d/lib/parquet.js`), every block sawn from the
   same grown wood as the furniture, in lighter colours. Its fine version is made in the worker.
 - Speed: compared with the version before by letting the two take turns over the same 14
   seconds, 50.7 against 52.4 ms a frame (median) and 15.3 against 16.7 (best tenth): no
   slower. The Mac was busy with other things, so the numbers themselves say little. Compare
   versions this way: measured one after the other, the same scene gave anything from 11 to 54 ms.
+
+**Second review, 2026-12-26.**
+
+- The albums part 0.52 to the right, which went into the bottle. The bookcase is 10 cm wider
+  and what stands beside the albums has moved (`BESIDE` in `album3d/lib/room.js`). A test
+  keeps the bottle out of their way.
+- Shadows of things that had been picked up never came back. `Holdable.jsx` noted whether a
+  mesh throws one only after switching it off (`near && (x ??= ...)` skips the `??=` when
+  `near` is false). It was so for everything that can be held, not only the medal.
+- The medal's own shadow was a ring, because its front faces the lamp and shadows are drawn
+  from the sides that face away: now the back throws it. It also hung far out from the back
+  of the case, so its shadow landed far to the left. It hangs on a rail on the back now.
+- The sea is one sum of waves, in the shader for the water and in JavaScript for the ship
+  (`lib/ocean.js`). It runs while the bottle is held or pointed at and stops 2.6 s after.
+  Running always would mean redrawing the room for ever, which is what was slow at first.
+  Held: 16.7 ms a frame (median), 28 at the 95th percentile, development build; 0 redraws after.
+- With reduced motion the sea stands still.

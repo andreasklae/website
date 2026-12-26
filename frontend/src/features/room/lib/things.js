@@ -7,6 +7,7 @@ export const CARDS = 'cards'
 export const THESIS = 'thesis'
 export const BOTTLE = 'bottle'
 export const MEDAL = 'medal'
+export const CAMERA = 'camera'
 
 export const THINGS = {
   [FOLDER]: { place: 'desk', name: { en: 'My résumé', no: 'CV-en min' } },
@@ -17,4 +18,5 @@ export const THINGS = {
     name: { en: 'KV Sortland, where I did my military service', no: 'KV Sortland, der jeg var i førstegangstjenesten' },
   },
   [MEDAL]: { place: 'shelf', name: { en: 'Norwegian championship gold, gymnastics', no: 'NM-gull i turn' } },
+  [CAMERA]: { place: 'shelf', name: { en: 'Pentax KX, with a 50 mm lens', no: 'Pentax KX, med 50 mm objektiv' } },
 }

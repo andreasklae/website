@@ -4,7 +4,7 @@
 // is a little to the right of that, as it is on the real one.
 
 import {
-  BoxGeometry, CatmullRomCurve3, CylinderGeometry, Euler, LatheGeometry, Matrix4, PlaneGeometry, Quaternion,
+  BoxGeometry, CatmullRomCurve3, CircleGeometry, CylinderGeometry, Euler, LatheGeometry, Matrix4, PlaneGeometry, Quaternion,
   RingGeometry, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three'
 import { Assembly } from '../../photography/album3d/lib/assemble.js'
@@ -62,6 +62,38 @@ const show = (g, [x0, y0, x1, y1]) => {
   return g
 }
 
+/**
+ * Lays leather round a body of rounded outline by how far round it is, so that
+ * it neither stretches at the corners nor shows where it meets itself.
+ */
+function wrapped(made, w, d, r) {
+  const g = made.index ? made.toNonIndexed() : made
+  const [hw, hd, bend] = [w / 2 - r, d / 2 - r, (Math.PI / 2) * r]
+  const whole = 4 * (hw + hd + bend)
+  const round = (x, z) => {
+    if (Math.abs(x) <= hw + 1e-6 && Math.abs(z) > hd) return z > 0 ? x : whole / 2 - x
+    if (Math.abs(z) <= hd + 1e-6) return x > 0 ? hw + bend + hd - z : whole - hw - bend - hd + z
+    const a = Math.atan2(Math.abs(x) - hw, Math.abs(z) - hd) * r
+    if (x > 0) return z > 0 ? hw + a : whole / 2 - hw - a
+    return z > 0 ? whole - hw - a : whole / 2 + hw + a
+  }
+  const [p, uv] = [g.attributes.position, g.attributes.uv]
+  const turns = Math.round(whole / 38) / whole
+  for (let i = 0; i < p.count; i += 3) {
+    const s = [0, 1, 2].map((k) => round(p.getX(i + k), p.getZ(i + k)))
+    const far = Math.max(...s)
+    s.forEach((v, k) => uv.setXY(i + k, (far - v > whole / 2 ? v + whole : v) * turns, p.getY(i + k) / 38))
+  }
+  return g
+}
+
+/** A dark spot on the sheet, for glass with nothing printed on it. */
+const plain = (g) => {
+  const uv = g.attributes.uv
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, 640 / SHEET, 1 - 30 / SHEET)
+  return g
+}
+
 /** `metal`, `black`, `leather`, `print` and `glass`, a mesh of each. */
 export function pentax() {
   const made = { metal: new Assembly(), black: new Assembly(), leather: new Assembly(), print: new Assembly(), glass: new Assembly() }
@@ -72,9 +104,7 @@ export function pentax() {
   put('metal', storeys([[0, 137, 27, 0, 8], [1, 139, 29, 0, 9], [5, 139, 29, 0, 9]]), at(), SILVER)
   put('black', storeys([[5, 141, 30, 0, 9], [8, 141.6, 30.4, 0, 9]]), at(), BLACK)
   const wrap = storeys([[8, 141, 30, 0, 9], [53, 141, 30, 0, 9]])
-  const [p, uv] = [wrap.attributes.position, wrap.attributes.uv]
-  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) / 38, p.getY(i) / 38)
-  put('leather', wrap, at())
+  put('leather', wrapped(wrap, 141, 30, 9), at())
   put('black', storeys([[53, 141.6, 30.4, 0, 9], [57.4, 141.6, 30.4, 0, 9]]), at(), BLACK)
   put('metal', storeys([[57.4, 143, 31, 0, 9.5], [71.4, 143, 31, 0, 9.5], [73, 140.5, 28.5, 0, 8.5]], 0.4), at(), SILVER)
 
@@ -94,6 +124,15 @@ export function pentax() {
     put('metal', new BoxGeometry(3.6, 1, 17), at(lx + s * 8.1, 94.6, -5.5), SILVER)
   }
   put('metal', up(2.2, 0.6, 20), at(lx, 92, -5.5), DARK_SILVER)
+
+  // --- the back: the eyepiece, the door with its hinge, and the socket underneath
+  put('black', new BoxGeometry(23, 15, 5), at(lx, 72.5, -16.6), BLACK)
+  put('black', new BoxGeometry(19, 11, 1.4), at(lx, 72.5, -19.4), '#3a3a3a')
+  put('glass', plain(new PlaneGeometry(12.5, 8)), at(lx, 72.5, -20.15, 0, Math.PI), '#46536a')
+  for (const x of [-61, 60]) put('black', new BoxGeometry(0.9, 46, 0.7), at(x, 30.6, -15.2), '#070707')
+  put('metal', up(1.5, 45, 16), at(64.6, 30.6, -13.6), DARK_SILVER)
+  put('metal', new RingGeometry(3.2, 7, 40), at(lx, -0.004, 0, OUT), DARK_SILVER)
+  put('black', new CircleGeometry(3.2, 32), at(lx, -0.004, 0, OUT), '#0c0c0c')
 
   // --- on top: frame counter and winder, release, speeds; and the rewind
   put('metal', up(10.2, 2.6), at(-57.5, 74.2, -1), SILVER)

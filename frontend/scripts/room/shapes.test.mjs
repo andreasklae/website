@@ -1,6 +1,8 @@
 // node --test frontend/scripts/room/shapes.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { Euler, Matrix4, Vector3 } from 'three'
+import { PAGE_WIDTH } from '../../src/features/photography/album3d/lib/dimensions.js'
 import { parquet } from '../../src/features/photography/album3d/lib/parquet.js'
 import { timber } from '../../src/features/photography/album3d/lib/timber.js'
 import { REST, cradle, glassGeometry, inside, sea } from '../../src/features/room/lib/bottle.js'
@@ -9,7 +11,9 @@ import { CONTACTS, cardOf } from '../../src/features/room/lib/contacts.js'
 import { DESK, deskLayout } from '../../src/features/room/lib/desk.js'
 import { BLOCK, KEYS } from '../../src/features/room/lib/keys.js'
 import { desk, keyboard, monitor, stand } from '../../src/features/room/lib/machine.js'
-import { medalBody, medalFace, ribbon } from '../../src/features/room/lib/medal.js'
+import { medalBody, medalFace, medalPlate, ribbon } from '../../src/features/room/lib/medal.js'
+import { SEA, riding, swell } from '../../src/features/room/lib/ocean.js'
+import { BESIDE, SLIDE_ROOM } from '../../src/features/photography/album3d/lib/room.js'
 import { SHEET } from '../../src/features/room/lib/paper.js'
 import { pentax } from '../../src/features/room/lib/pentax.js'
 import { LENGTH, ship } from '../../src/features/room/lib/ship.js'
@@ -17,7 +21,7 @@ import { LENGTH, ship } from '../../src/features/room/lib/ship.js'
 const box = (g) => { g.computeBoundingBox(); return g.boundingBox }
 
 /** Every triangle has a size, a number for every corner, and light on its outside. */
-function sound(g, name) {
+function sound(g, name, least = 1e-10) {
   const flat = g.index ? g.toNonIndexed() : g
   const p = flat.attributes.position.array
   const n = flat.attributes.normal.array
@@ -27,7 +31,7 @@ function sound(g, name) {
     const v = [0, 1, 2].map((k) => p[i + 6 + k] - p[i + k])
     const c = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]
     const l = Math.hypot(...c)
-    if (l < 1e-10) continue
+    if (l < least) continue
     if (!(c[0] * n[i] + c[1] * n[i + 1] + c[2] * n[i + 2] > 0)) wrong++
   }
   assert.equal(wrong, 0, `${name}: ${wrong} triangles lit from inside`)
@@ -36,25 +40,54 @@ function sound(g, name) {
 
 test('everything on the desk is lit from the outside', () => {
   const { wood, brass } = desk()
-  for (const [name, g] of Object.entries({ monitor: monitor(), stand: stand(), keyboard: keyboard(), wood, brass, medal: medalBody() })) sound(g, name)
+  for (const [name, g] of Object.entries({ monitor: monitor(), stand: stand(), keyboard: keyboard(), wood, brass, medal: medalBody(), plate: medalPlate() })) sound(g, name)
 })
 
-test('the ship and the sea fit inside the bottle', () => {
+test('she stays inside the bottle however the sea throws her about', () => {
   const scale = 0.86 / LENGTH
   const p = ship().attributes.position
-  for (let i = 0; i < p.count; i++) {
-    const y = p.getY(i) * scale - 0.115
-    // What is under water is hidden by it, and the bulb there may touch.
-    if (y < -0.115) continue
-    const x = p.getX(i) * scale - 0.455
-    assert.ok(Math.hypot(y, p.getZ(i) * scale) < inside(x) + 0.004, `at ${x.toFixed(2)}`)
-  }
-  const s = sea(0.343, 0.077)
   sound(ship(), 'ship')
+  // Level, and at the furthest she can be moved in every way at once.
+  const poses = [[0, 0, 0]]
+  for (const h of [-0.012, 0.012]) for (const a of [-0.06, 0.06]) for (const b of [-0.16, 0.16]) poses.push([h, a, b])
+  for (const [heave, pitch, roll] of poses) {
+    const turn = new Matrix4().makeRotationFromEuler(new Euler(roll, 0, pitch))
+    const v = new Vector3()
+    for (let i = 0; i < p.count; i += 2) {
+      v.set(p.getX(i) * scale - 0.43, p.getY(i) * scale, p.getZ(i) * scale).applyMatrix4(turn)
+      const [x, y] = [v.x - 0.025, v.y + SEA + heave]
+      // What is under water is hidden by it, and the bulb there may touch.
+      if (y < SEA) continue
+      assert.ok(Math.hypot(y, v.z) < inside(x) + 0.006, `at ${x.toFixed(2)}, ${y.toFixed(2)}, ${v.z.toFixed(2)} pitched ${pitch} rolled ${roll}`)
+    }
+  }
+  assert.ok(box(glassGeometry()).max.y + REST < 0.7 && box(cradle()).min.y > -0.001)
+})
+
+test('the sea fills the bottle to the glass, keeps its level, and is a real sea', () => {
+  const s = sea()
+  // Where the water runs out in the neck there are folds a tenth of a millimetre across.
+  sound(s, 'sea', 1e-5)
   const q = s.attributes.position
   for (let i = 0; i < q.count; i++) assert.ok(Math.hypot(q.getY(i), q.getZ(i)) < 0.298)
-  assert.ok(s.attributes.color.array.every(Number.isFinite))
-  assert.ok(box(glassGeometry()).max.y + REST < 0.7 && box(cradle()).min.y > -0.001)
+  let [low, high, sum, count] = [1, -1, 0, 0]
+  for (let t = 0; t < 12; t += 0.37) {
+    for (let x = -0.5; x < 0.6; x += 0.05) for (let z = -0.25; z <= 0.25; z += 0.05) {
+      const h = swell(x, z, t)
+      low = Math.min(low, h); high = Math.max(high, h); sum += h; count++
+    }
+    for (const [k, most] of Object.entries({ heave: 0.012, pitch: 0.06, roll: 0.16 })) assert.ok(Math.abs(riding(t, [0, 0])[k]) <= most)
+  }
+  assert.ok(high < 0.03 && low > -0.02 && high - low > 0.015, `${low.toFixed(4)} to ${high.toFixed(4)}`)
+  assert.ok(Math.abs(sum / count) < 0.003, `level off by ${sum / count}`)
+})
+
+test('the albums can part without reaching what stands beside them', () => {
+  // The rows' last album, moved over; and the last one of all, turned to show its cover.
+  const reach = Math.max(0.52, 0.05 + Math.sin(0.3) * PAGE_WIDTH + 0.06)
+  const { min } = box(cradle()).union(box(glassGeometry()))
+  assert.ok(BESIDE.bottle + min.x > reach + 0.1, `${(BESIDE.bottle + min.x).toFixed(2)} against ${reach.toFixed(2)}`)
+  assert.ok(BESIDE.camera + 0.42 < SLIDE_ROOM)
 })
 
 test('she floats level, bow forward, longer than she is tall', () => {
