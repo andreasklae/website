@@ -15,6 +15,7 @@ const AlbumPortfolio = lazy(() => import('./album3d/AlbumPortfolio'))
 export default function PhotographyPage() {
   const { getText, language } = useLanguage()
   const [webgl, setWebgl] = useState(null)
+  const [holding, setHolding] = useState(false)
 
   useEffect(() => { setWebgl(supportsWebGL()) }, [])
 
@@ -25,14 +26,17 @@ export default function PhotographyPage() {
     // The room is the page: it fills the viewport and everything else floats
     // over it, so the title reads as something in the room rather than a
     // banner sitting above a picture of one.
+    // It fades in out of the dark, so what is behind it has to be dark too.
+    <div className="bg-[#0b0a09]">
     <div className="relative h-screen w-full overflow-hidden bg-[#14110e] text-[#f2e7d6] animate-page-enter font-serif">
       <Suspense
         fallback={<div className="absolute inset-0 bg-[#14110e]" />}
       >
-        <AlbumPortfolio language={language} getText={getText} />
+        <AlbumPortfolio language={language} getText={getText} onHolding={setHolding} />
       </Suspense>
 
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 px-6 pt-24 text-center lg:pt-28">
+      {/* Steps aside once there is an album in the way of it. */}
+      <header className={`pointer-events-none absolute inset-x-0 top-0 z-10 px-6 pt-24 text-center transition-opacity duration-500 lg:pt-28 ${holding ? 'opacity-0' : 'opacity-100'}`}>
         <h1
           className="text-2xl font-extrabold tracking-[0.18em] text-[#f4e6cd] sm:text-3xl md:text-4xl"
           style={{
@@ -45,6 +49,7 @@ export default function PhotographyPage() {
           {getText({ en: 'Photography', no: 'Foto' }).toUpperCase()}
         </h1>
       </header>
+    </div>
     </div>
   )
 }

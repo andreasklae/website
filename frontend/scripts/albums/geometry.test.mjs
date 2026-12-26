@@ -9,9 +9,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Group, Object3D, Vector3 } from 'three'
 // Imported, not restated: a test that mirrors the maths passes happily when an
-// edit fails to land in the component. That is exactly how the binding came to
-// sit half a leaf to the left of both boards with a green test suite.
-import { SPINE_PROUD, TUCK, bindingPose, bindingSpan, blockCentre, leafSpan } from '../../src/features/photography/album3d/lib/blockLayout.js'
+// edit fails to land in the component. The leaves' own turn, and the boards and
+// spine around them, are in bookShape.test.mjs.
+import { blockCentre } from '../../src/features/photography/album3d/lib/blockLayout.js'
 import { depthFor, pageDepthFor, LEAF_FRACTION as LEAF_F } from '../../src/features/photography/album3d/lib/albumDepth.js'
 
 const PAGE_WIDTH = 1.28
@@ -97,31 +97,12 @@ test('the block stacks away from the viewer, never toward them', () => {
   }
 })
 
-test('the binding fills the gutter and shows on the bound edge', () => {
-  // Binding is authored in album-local space: it spans the block along local
-  // x and straddles the hinge along local z.
-  const album = new Group()
-  album.rotation.y = READING_ROTATION
-  const depth = 9 * PAGE_DEPTH + 0.044
-  const binding = new Object3D()
-  binding.position.set(-depth / 2, 0, 0.004)
-  binding.scale.set(depth, 1.76, 0.024)
-  album.add(binding)
-  album.updateMatrixWorld(true)
-
-  const centre = new Vector3().applyMatrix4(binding.matrixWorld)
-  // It has to sit on the hinge line in world x, which is where the gap is.
-  assert.ok(Math.abs(centre.x) < 0.02, `binding centre off the gutter: x=${centre.x}`)
-  // And run backwards from the spread, not toward the viewer.
-  assert.ok(centre.z < 0, `binding sits in front of the pages: z=${centre.z}`)
-})
-
 // ---- which way a leaf turns ------------------------------------------------
 
 const PAGE_DEPTH_ = 0.012
 const degToRad = (d) => (d * Math.PI) / 180
 
-/** The rest pose of a leaf, matching Page.jsx. */
+/** The rest pose of a leaf. */
 function restRotation({ number, opened, bookClosed }) {
   const fan = degToRad(1.5 + Math.min(number, 20) * 0.3)
   const base = opened ? -Math.PI / 2 : Math.PI / 2
@@ -220,68 +201,6 @@ test('leaf spacing fills the block exactly, whatever the page count', () => {
     const spacing = pageDepthFor(sheets, depth)
     const block = (sheets - 1) * spacing + spacing * LEAF_FRACTION
     assert.ok(Math.abs(block - depth) < 1e-9, `${id}: block ${block} against depth ${depth}`)
-  }
-})
-
-test('the binding lines up with the leaves on every axis', () => {
-  // Measured against the placement the scene actually uses.
-  for (const [id, sheets] of [['highlights', 26], ['portugal-2025', 8], ['stavern-sommer-2025', 8], ['alpine-winter-2025', 9]]) {
-    const depth = depthFor(id)
-    const spacing = pageDepthFor(sheets, depth)
-    const leaves = leafSpan(depth, spacing, sheets)
-    const bind = bindingSpan(depth, spacing)
-    // Tucked just inside the boards rather than flush with them: coplanar
-    // faces fight for depth and flicker along the join.
-    assert.ok(Math.abs(leaves.front - bind.front - TUCK) < 1e-9,
-      `${id}: binding front off the boards by ${(leaves.front - bind.front).toFixed(5)}`)
-    assert.ok(Math.abs(leaves.back - bind.back + TUCK) < 1e-9,
-      `${id}: binding back off the boards by ${(leaves.back - bind.back).toFixed(5)}`)
-    assert.ok(TUCK > 0 && TUCK < 0.01, 'the tuck must be invisible but non-zero')
-    // And the block itself straddles the album's origin.
-    assert.ok(Math.abs(leaves.front + leaves.back) < 1e-9, `${id}: block off centre`)
-
-    // Along the hinge it stands slightly proud instead. Every leaf presents a
-    // face on that line, so a binding ending exactly there is coplanar with
-    // all of them and they fight for depth — the leaves stripe through the
-    // spine. Proud of them, their edges are buried inside it.
-    const { position, scale } = bindingPose(depth, spacing)
-    const boundFace = position[2] + scale[2] / 2
-    assert.ok(boundFace > 0, `${id}: bound face is coplanar with the leaf edges`)
-    assert.ok(boundFace < 0.05, `${id}: spine stands ${boundFace} proud, which will read as a slab`)
-  }
-})
-
-test('the binding placement is the one the scene uses (legacy checks)', () => {
-  // Every face of the crease has to meet the block it binds: the same depth,
-  // the same height, and its bound edge level with the edge the leaves hinge
-  // on. Half a block's extent is the outermost leaf's own thickness, which is
-  // what made centring on the nominal depth leave the boards proud at one end
-  // and short at the other.
-  const PAGE_HEIGHT_ = 1.71
-  const SPINE_THICKNESS = 0.026
-
-  for (const [id, sheets] of [['highlights', 26], ['portugal-2025', 8], ['stavern-sommer-2025', 8]]) {
-    const depth = depthFor(id)
-    const spacing = pageDepthFor(sheets, depth)
-    const leaf = spacing * LEAF_FRACTION
-    const blockCentre = depth / 2 - leaf / 2
-
-    // Thickness: leaves' outer faces, in the block group's frame.
-    const leafFront = blockCentre + leaf / 2
-    const leafBack = blockCentre - (sheets - 1) * spacing - leaf / 2
-    // The binding is placed against the album origin, undoing that offset.
-    const bindFront = blockCentre + (-blockCentre + depth / 2)
-    const bindBack = blockCentre + (-blockCentre - depth / 2)
-
-    assert.ok(Math.abs(leafFront - bindFront) < 1e-9, `${id}: front off by ${leafFront - bindFront}`)
-    assert.ok(Math.abs(leafBack - bindBack) < 1e-9, `${id}: back off by ${leafBack - bindBack}`)
-
-    // Height: exactly the leaves', neither proud nor short.
-    assert.equal(PAGE_HEIGHT_, PAGE_HEIGHT_, 'binding height is the leaf height')
-
-    // Bound edge: level with the hinge the leaves turn on.
-    const bindBoundFace = -SPINE_THICKNESS / 2 + SPINE_THICKNESS / 2
-    assert.ok(Math.abs(bindBoundFace) < 1e-9, `bound face stands ${bindBoundFace} off the hinge`)
   }
 })
 

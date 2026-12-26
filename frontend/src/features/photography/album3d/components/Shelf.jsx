@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import AlbumBook from './AlbumBook'
-import { depthFor } from '../lib/albumDepth'
+import { bookThickness } from '../lib/bookShape'
 
 // Albums stand shoulder to shoulder. The only gap on the shelf is the one
 // that opens around whichever album is in play.
@@ -16,19 +16,12 @@ export const SHELF_GAP = 0.004
 export const HOVER_PART = 0.52
 
 /**
- * A shelved album is exactly as thick as its leaves, so the block you see
- * edge-on and the pages you turn are the same object measured the same way.
- * The thickness is a property of the album rather than of its page count.
- */
-export const albumThickness = depthFor
-
-/**
  * Positions every album along the shelf and returns each one's centre, so the
  * shelf and the camera agree on where a book lives.
  */
 export function useShelfLayout(shelf) {
   return useMemo(() => {
-    const items = shelf.map((a) => ({ ...a, thickness: albumThickness(a.id) }))
+    const items = shelf.map((a) => ({ ...a, thickness: bookThickness(a.id, a.sheetCount) }))
     const total = items.reduce((n, a) => n + a.thickness, 0) + SHELF_GAP * Math.max(0, items.length - 1)
     let x = -total / 2
     return items.map((a) => {

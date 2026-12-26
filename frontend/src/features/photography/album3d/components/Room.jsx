@@ -1,49 +1,28 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import {
-  BoxGeometry, CanvasTexture, ClampToEdgeWrapping, ImageBitmapLoader, LinearFilter,
-  LinearMipmapLinearFilter, MeshStandardMaterial, PlaneGeometry, RepeatWrapping,
-  SRGBColorSpace, Vector2,
+  BoxGeometry, MeshStandardMaterial, Vector2,
 } from 'three'
 import {
-  normalFromCanvas, paintCloth, paintHerringbone, paintPlaster, paintTimberDetail,
-  paintWood, roughnessFromCanvas, seedFrom, vignette,
+  normalFromCanvas, paintHerringbone, paintPlaster, paintTimberDetail,
+  paintWood, roughnessFromCanvas, seedFrom,
 } from '../lib/material'
-import { getAssetPath } from '../../../../utils/paths'
 import {
-  BAY_HEIGHT, BOARD, CASE_BACK_Z, CASE_FRONT_Z, CASE_TOP_Y, CEILING_Y, FLOOR_Y,
-  METRE, PANEL_Z, ROOM_DEPTH, SHELF_FLOOR_Y, SLIDE_ROOM, WALL_Z, shelfBoards,
+  CASE_BACK_Z, CEILING_HEIGHT, CEILING_Y, FLOOR_Y, METRE, ROOM_DEPTH, SHELF_FLOOR_Y,
+  SLIDE_ROOM, WALL_Z,
 } from '../lib/room'
-import { panelRect, roomWidth } from '../lib/wallPanel'
+import { bookcase, skirting } from '../lib/joinery'
+import { prefersReducedMotion, useMotion } from '../lib/motion'
+import { inRoom, roomUniforms } from '../lib/roomLight'
+import { painted, weaveNormal, wrapped } from '../lib/surfaces'
+import { useWall } from '../lib/verdure/useWall'
+import { REPEAT, papering, roomWidth } from '../lib/wallPanel'
 
 export { SHELF_FLOOR_Y, SLIDE_ROOM }
 
 const box = new BoxGeometry(1, 1, 1)
-const plane = new PlaneGeometry(1, 1)
 
 /** How much floor one tile of parquet covers. */
 const PARQUET_TILE = 3 * METRE
-
-/** A canvas of the given size with `paint` run over it. */
-const painted = (w, h, paint) => {
-  const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  // Every one of these is read straight back out again to derive relief from,
-  // so say so up front rather than letting the browser guess wrong twice.
-  paint(canvas.getContext('2d', { willReadFrequently: true }), w, h)
-  return canvas
-}
-
-const wrapped = (canvas, repeat, { srgb = false } = {}) => {
-  const tex = new CanvasTexture(canvas)
-  if (srgb) tex.colorSpace = SRGBColorSpace
-  tex.wrapS = tex.wrapT = RepeatWrapping
-  tex.repeat.set(repeat[0], repeat[1])
-  tex.anisotropy = 8
-  tex.minFilter = LinearMipmapLinearFilter
-  tex.magFilter = LinearFilter
-  return tex
-}
 
 /**
  * A material with relief, not just a picture of one.
@@ -61,14 +40,14 @@ function useSurface({ seed, colour, repeat, paint, roughness = [0.5, 0.9], relie
     const map = wrapped(canvas, repeat, { srgb: true })
     const normalMap = wrapped(normalFromCanvas(canvas, relief), repeat)
     const roughnessMap = wrapped(roughnessFromCanvas(canvas, roughness[0], roughness[1]), repeat)
-    return new MeshStandardMaterial({
+    return inRoom(new MeshStandardMaterial({
       map,
       normalMap,
       normalScale: new Vector2(1, 1),
       roughnessMap,
       roughness: 1,
       metalness: 0,
-    })
+    }))
   }, [seed, colour, repeat[0], repeat[1], paint, roughness[0], roughness[1], relief, size[0], size[1]])
 
   useEffect(() => () => {
@@ -88,95 +67,45 @@ const timber = (ctx, w, h, colour, seed) => {
 }
 
 /**
- * The back of the bay, darkened toward its edges.
+ * The verdure on the walls, floor to ceiling and all the way round.
  *
- * There are no shadow maps here — they are what costs frames — so a box lit by
- * one lamp is as bright in its corners as at its mouth, which is the most
- * artificial thing left about the bookcase. Painting the occlusion in costs
- * nothing and is most of what the eye was missing.
+ * It is drawn in code, off the main thread, while the lamp is still coming on:
+ * see lib/verdure. It fades in over the plaster when it is ready, and the room
+ * does not wait for it.
+ *
+ * Its relief is the weave, not the picture: embossing the colours would emboss
+ * the trees and the sky along with them.
  */
-const bayBack = (ctx, w, h, colour, seed) => {
-  timber(ctx, w, h, colour, seed)
-  vignette(ctx, w, h, 0.6)
-}
+function Tapestry({ midX, width }) {
+  const map = useWall()
+  const geometry = useMemo(() => papering(midX, width), [midX, width])
+  useEffect(() => () => geometry.dispose(), [geometry])
 
-/**
- * A verdure tapestry hung on the wall behind the bookcase, floor to ceiling.
- *
- * Its relief is the weave, not the picture: embossing the colour map would
- * emboss the trees and the sky along with it. So the normal map is a separate
- * procedural linen, tiled far finer than the image, and wool takes a high flat
- * roughness with no specular of its own to speak of.
- *
- * Loaded imperatively rather than through useLoader, which suspends: the whole
- * room is one Suspense boundary, and hanging the bookcase, the walls and the
- * books on half a megabyte of tapestry means the room stays black until it
- * lands. The wall simply gets its hanging a moment later instead.
- *
- * Decoded as an ImageBitmap rather than an <img>, which keeps a two-megapixel
- * decode off the main thread while the scene is coming up.
- */
-function Tapestry({ rect }) {
-  const [map, setMap] = useState(null)
+  const ready = Boolean(map)
+  const material = useMemo(() => (ready ? inRoom(new MeshStandardMaterial({
+    map,
+    normalMap: weaveNormal([REPEAT * 5.5, CEILING_HEIGHT * 5.5]),
+    normalScale: new Vector2(0.28, 0.28),
+    roughness: 0.94,
+    metalness: 0,
+    transparent: true,
+    opacity: prefersReducedMotion() ? 1 : 0,
+  })) : null), [ready])
+  // The finer one takes the coarse one's place without fading in again.
+  if (material) material.map = map
+  useEffect(() => () => material?.dispose(), [material])
 
-  useEffect(() => {
-    let live = true
-    const loader = new ImageBitmapLoader()
-    // Three's textures expect their first row at the bottom, so the decoder is
-    // asked to flip. The renderer would otherwise flip it again on upload —
-    // it sets UNPACK_FLIP_Y from texture.flipY whatever the source is — so
-    // flipY has to be turned off below to stop the two cancelling into an
-    // upside-down wall.
-    loader.setOptions({ imageOrientation: 'flipY' })
-    loader.load(getAssetPath('textures/wall-tapestry.webp'), (bitmap) => {
-      // A stale load is dropped rather than closed. React runs this effect,
-      // tears it down and runs it again, so there are always at least two in
-      // flight, and a loader is free to hand the same decoded bitmap to both
-      // callbacks — closing it in one would destroy what the other is about
-      // to upload. Letting it be collected costs a frame's worth of memory
-      // and cannot take the live texture down with it.
-      if (!live) return
-      const texture = new CanvasTexture(bitmap)
-      texture.flipY = false
-      texture.colorSpace = SRGBColorSpace
-      texture.wrapS = texture.wrapT = ClampToEdgeWrapping
-      texture.anisotropy = 8
-      setMap(texture)
-    }, undefined, () => {
-      // The wall falls back to bare plaster, which is a fine degradation —
-      // but silently, so say something.
-      console.warn('[album3d] the wall tapestry failed to load')
-    })
-    return () => { live = false }
-  }, [])
+  useMotion((delta) => {
+    if (!material?.transparent) return false
+    material.opacity = Math.min(1, material.opacity + delta / 0.9)
+    if (material.opacity === 1) {
+      material.transparent = false
+      material.needsUpdate = true
+    }
+    return true
+  })
 
-  const material = useMemo(() => {
-    if (!map) return null
-    const weave = painted(512, 512, (ctx, w, h) => paintCloth(ctx, w, h, '#808080', seedFrom('tapestry-weave')))
-    return new MeshStandardMaterial({
-      map,
-      normalMap: wrapped(normalFromCanvas(weave, 2.2), [rect.width * 2.4, rect.height * 2.4]),
-      normalScale: new Vector2(0.7, 0.7),
-      roughness: 0.94,
-      metalness: 0,
-    })
-  }, [map, rect.width, rect.height])
-
-  useEffect(() => () => {
-    material?.map?.dispose()
-    material?.normalMap?.dispose()
-    material?.dispose()
-  }, [material])
-
-  if (!material) return null
-  return (
-    <mesh
-      geometry={plane}
-      material={material}
-      position={[rect.cx, rect.cy, PANEL_Z]}
-      scale={[rect.width, rect.height, 1]}
-    />
-  )
+  return material && <mesh geometry={geometry} material={material} receiveShadow />
 }
 
 /**
@@ -192,12 +121,10 @@ export default function Room({ booksLeft, booksRight }) {
   const interiorRight = booksRight + SLIDE_ROOM
   const interiorW = interiorRight - interiorLeft
   const midX = (interiorLeft + interiorRight) / 2
-  const depth = CASE_FRONT_Z - CASE_BACK_Z
-  const midZ = (CASE_FRONT_Z + CASE_BACK_Z) / 2
-  const caseMidY = (FLOOR_Y + CASE_TOP_Y) / 2
-  const caseH = CASE_TOP_Y - FLOOR_Y
 
-  const panel = panelRect(midX)
+  // The ambient light needs to know where the case is, to be shut out of it.
+  roomUniforms.uCaseX.value.set(interiorLeft, interiorRight)
+
   const ROOM_W = roomWidth(interiorW)
   const roomMidZ = CASE_BACK_Z + ROOM_DEPTH / 2
   const wallH = CEILING_Y - FLOOR_Y
@@ -205,20 +132,10 @@ export default function Room({ booksLeft, booksRight }) {
 
   // Sizes are kept as small as each surface can stand: deriving relief means
   // walking every pixel of every map in JS, and that is paid on the main
-  // thread while the page is coming up. A tiled surface can be small — it is
-  // repeated many times over — so only the boards, which are read close to,
-  // are given the long dimension.
-  const boardMat = useSurface({
-    seed: 'shelf-boards', colour: '#6b4a2c', repeat: [4, 1], paint: timber,
-    relief: 1.7, size: [1024, 512],
-  })
-  const uprightMat = useSurface({
-    seed: 'shelf-uprights', colour: '#634327', repeat: [1, 3], paint: timber,
-    relief: 1.7, size: [512, 1024],
-  })
-  const backMat = useSurface({
-    seed: 'shelf-back', colour: '#4e3520', repeat: [1, 1], paint: bayBack,
-    relief: 1.2, roughness: [0.62, 0.94], size: [512, 512],
+  // thread while the page is coming up.
+  const oak = useSurface({
+    seed: 'bookcase', colour: '#6b482a', repeat: [1, 1], paint: timber,
+    relief: 1.5, roughness: [0.42, 0.8], size: [1024, 512],
   })
   const wall = useSurface({
     seed: 'wall', colour: '#6d6455', repeat: [6, 3], paint: paintPlaster,
@@ -226,10 +143,13 @@ export default function Room({ booksLeft, booksRight }) {
   })
   // Whitewashed, and flat: a ceiling is the one surface in a room with nothing
   // going on, and it is what tells you the room has a top at all.
-  const ceiling = useSurface({
-    seed: 'ceiling', colour: '#e8e4dc', repeat: [8, 6], paint: paintPlaster,
-    relief: 0.8, roughness: [0.88, 1.0], size: [512, 512],
-  })
+  const ceiling = useMemo(() => {
+    const m = inRoom(wall.clone())
+    m.map = null
+    m.color.set('#ddd8ce')
+    return m
+  }, [wall])
+  const paint = useMemo(() => inRoom(new MeshStandardMaterial({ color: '#8d8371', roughness: 0.55 })), [])
   // Varnished parquet, so the lamp finds it. The tile is square because the
   // pattern only wraps when both its periods divide the canvas exactly.
   const floor = useSurface({
@@ -237,48 +157,36 @@ export default function Room({ booksLeft, booksRight }) {
     paint: paintHerringbone, relief: 1.3, roughness: [0.26, 0.55], size: [1024, 1024],
   })
 
+  const joinery = useMemo(() => bookcase(interiorLeft, interiorRight), [interiorLeft, interiorRight])
+  const boards = useMemo(() => skirting(midX, ROOM_W), [midX, ROOM_W])
+  useEffect(() => () => joinery.dispose(), [joinery])
+  useEffect(() => () => boards.dispose(), [boards])
+  useEffect(() => () => { ceiling.dispose(); paint.dispose() }, [ceiling, paint])
+
   return (
     <group>
       {/* --- the room ------------------------------------------------------ */}
-      <mesh geometry={box} material={wall}
+      <mesh geometry={box} material={wall} receiveShadow
         position={[midX, wallMidY, WALL_Z]}
         scale={[ROOM_W, wallH, 0.12]} />
-      <mesh geometry={box} material={wall}
+      <mesh geometry={box} material={wall} receiveShadow
         position={[midX - ROOM_W / 2, wallMidY, roomMidZ]}
         scale={[0.12, wallH, ROOM_DEPTH]} />
-      <mesh geometry={box} material={wall}
+      <mesh geometry={box} material={wall} receiveShadow
         position={[midX + ROOM_W / 2, wallMidY, roomMidZ]}
         scale={[0.12, wallH, ROOM_DEPTH]} />
-      <mesh geometry={box} material={floor}
+      <mesh geometry={box} material={floor} receiveShadow
         position={[midX, FLOOR_Y - 0.05, roomMidZ]}
         scale={[ROOM_W, 0.1, ROOM_DEPTH]} />
       <mesh geometry={box} material={ceiling}
         position={[midX, CEILING_Y + 0.05, roomMidZ]}
         scale={[ROOM_W, 0.1, ROOM_DEPTH]} />
+      <mesh geometry={boards} material={paint} receiveShadow />
 
-      <Tapestry rect={panel} />
+      <Tapestry midX={midX} width={ROOM_W} />
 
-      {/* --- bookcase ------------------------------------------------------ */}
-      {shelfBoards().map((y) => (
-        <mesh key={y} geometry={box} material={boardMat}
-          position={[midX, y, midZ]}
-          scale={[interiorW + BOARD * 2, BOARD, depth]} />
-      ))}
-      {/* the uprights, running the full height of the case */}
-      <mesh geometry={box} material={uprightMat}
-        position={[interiorLeft - BOARD / 2, caseMidY, midZ]}
-        scale={[BOARD, caseH, depth]} />
-      <mesh geometry={box} material={uprightMat}
-        position={[interiorRight + BOARD / 2, caseMidY, midZ]}
-        scale={[BOARD, caseH, depth]} />
-      {/* back panel: the album bay only, which is the part you see into */}
-      <mesh geometry={box} material={backMat}
-        position={[midX, SHELF_FLOOR_Y + BAY_HEIGHT / 2, CASE_BACK_Z - 0.02]}
-        scale={[interiorW + BOARD * 2, BAY_HEIGHT, 0.04]} />
-      {/* and a plain back behind the rest of it */}
-      <mesh geometry={box} material={uprightMat}
-        position={[midX, caseMidY, CASE_BACK_Z - 0.03]}
-        scale={[interiorW + BOARD * 2, caseH, 0.03]} />
+      {/* The whole bookcase is one mesh: it never moves, so it is one draw. */}
+      <mesh geometry={joinery} material={oak} castShadow receiveShadow />
     </group>
   )
 }

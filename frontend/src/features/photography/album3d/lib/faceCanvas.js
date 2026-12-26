@@ -16,7 +16,6 @@ const MARGIN = 88
 const GAP = 52
 
 const PAPER = '#f4f1ea'
-const PAPER_EDGE = '#e6e0d4'
 const INK = '#2b2721'
 
 const CONTENT = { x: MARGIN, y: MARGIN, w: FACE_W - MARGIN * 2, h: FACE_H - MARGIN * 2 }
@@ -79,13 +78,26 @@ const contain = (box, aspect) => {
   return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h }
 }
 
+/**
+ * A sheet of album paper.
+ *
+ * Painting one is thousands of fibres, and a face is repainted every time one
+ * of its photographs arrives, so a few sheets are painted once and reused. The
+ * shade into the gutter is not painted here: the leaf's own material does it,
+ * and knows which side the hinge is on.
+ */
+const sheets = []
+const SHEETS = 3
 function paper(ctx, seed) {
-  paintPaper(ctx, FACE_W, FACE_H, PAPER, seed)
-  const edge = ctx.createLinearGradient(0, 0, FACE_W * 0.18, 0)
-  edge.addColorStop(0, 'rgba(0,0,0,0.10)')
-  edge.addColorStop(1, 'rgba(0,0,0,0)')
-  ctx.fillStyle = edge
-  ctx.fillRect(0, 0, FACE_W * 0.18, FACE_H)
+  const i = seed % SHEETS
+  if (!sheets[i]) {
+    const sheet = document.createElement('canvas')
+    sheet.width = FACE_W
+    sheet.height = FACE_H
+    paintPaper(sheet.getContext('2d'), FACE_W, FACE_H, PAPER, 101 + i * 37)
+    sheets[i] = sheet
+  }
+  ctx.drawImage(sheets[i], 0, 0, FACE_W, FACE_H)
 }
 
 function shadow(ctx, blur, alpha, dy = 6) {
@@ -380,8 +392,9 @@ function coverFace(ctx, slot, language, images, seed, cloth, ink) {
   ctx.fillStyle = g
   ctx.fillRect(0, 0, FACE_W, FACE_H)
 
+  let print = null
   if (slot.photo) {
-    printedPhoto(ctx, images.get(slot.photo.src), {
+    print = printedPhoto(ctx, images.get(slot.photo.src), {
       x: MARGIN + 40, y: MARGIN + 90, w: CONTENT.w - 80, h: CONTENT.h * 0.62,
     }, slot.photo.aspect, { tilt: -0.014, border: 0.05, color: slot.photo.color })
   }
@@ -421,6 +434,7 @@ function coverFace(ctx, slot, language, images, seed, cloth, ink) {
   ctx.font = `700 ${titleSize}px ${HAND}`
   ctx.fillText(title, FACE_W / 2, subTop - 62)
   ctx.restore()
+  return print
 }
 
 function backCoverFace(ctx, slot, language, seed, cloth, ink) {
@@ -468,7 +482,10 @@ export function paintFace(
   const seed = seedFrom(face.role + (face.slots?.[0]?.src || face.slots?.[0]?.kind || '') + (face.slots?.length ?? 0))
 
   const first = face.slots?.[0]
-  if (first?.kind === 'cover') { coverFace(ctx, first, language, images, seed, cloth, ink); return [] }
+  if (first?.kind === 'cover') {
+    const print = coverFace(ctx, first, language, images, seed, cloth, ink)
+    return print ? [{ index: 0, slot: first, rect: print }] : []
+  }
   if (first?.kind === 'back-cover') { backCoverFace(ctx, first, language, seed, cloth, ink); return [] }
 
   paper(ctx, seed)

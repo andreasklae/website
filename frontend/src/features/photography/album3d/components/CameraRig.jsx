@@ -1,11 +1,12 @@
-import { useFrame, useThree } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { easing } from 'maath'
 import { useEffect, useRef } from 'react'
 import { MathUtils, Vector3 } from 'three'
 import { MODES, SIDES, useAlbumStore } from '../lib/store'
 import { LEAN_DISTANCE, anchoredTarget } from '../lib/focus'
 import { fitDistance, shelfDistance, shelfShot } from '../lib/shelfView'
-import { PAGE_HEIGHT, PAGE_WIDTH } from './Page'
+import { PAGE_HEIGHT, PAGE_WIDTH } from '../lib/dimensions'
+import { useMotion } from '../lib/motion'
 import { TURNED_X } from './AlbumBook'
 
 // One place decides where the camera is. Each mode names the box it has to
@@ -34,7 +35,7 @@ function shotFor(mode, { narrow, side, shelfWidth, closedSide, planeZ, activeX, 
         // The cover's own middle: half a page along from the hinge.
         target: [activeX + TURNED_X + PAGE_WIDTH / 2, 0, planeZ],
         height: 0.02,
-        pad: 1.16,
+        pad: 1.3,
       }
     case MODES.OPEN:
     case MODES.ZOOM: {
@@ -44,7 +45,7 @@ function shotFor(mode, { narrow, side, shelfWidth, closedSide, planeZ, activeX, 
           box: [PAGE_WIDTH * 1.14, PAGE_HEIGHT * 1.1],
           target: [activeX + TURNED_X + closedSide * (PAGE_WIDTH / 2), 0, planeZ],
           height: 0.02,
-          pad: 1.16,
+          pad: 1.3,
         }
       }
       if (narrow) {
@@ -58,11 +59,11 @@ function shotFor(mode, { narrow, side, shelfWidth, closedSide, planeZ, activeX, 
       }
       return {
         box: [PAGE_WIDTH * 2.12, PAGE_HEIGHT * 1.06],
-        target: [activeX + TURNED_X, -0.05, planeZ],
+        target: [activeX + TURNED_X, -0.07, planeZ],
         // Below the spread looking slightly up: from above, an open album
         // reads as being looked down on rather than held.
         height: mode === MODES.ZOOM ? -0.16 : -0.34,
-        pad: mode === MODES.ZOOM ? 1.04 : 1.12,
+        pad: mode === MODES.ZOOM ? 1.08 : 1.2,
       }
     }
     default:
@@ -90,7 +91,7 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
   const activeX = useAlbumStore((s) => s.activeX)
   const hoveredX = useAlbumStore((s) => s.hoveredX)
   const shelfZoom = useAlbumStore((s) => s.shelfZoom)
-  const { camera, gl, size, pointer } = useThree()
+  const { camera, gl, size, pointer, invalidate } = useThree()
   const current = useRef(new Vector3(0, 0, 0))
   // Kept across frames so the lean eases from the resting distance.
   const dist = useRef({ value: 4 }).current
@@ -130,7 +131,18 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
     }
   }, [gl])
 
-  useFrame((_, delta) => {
+  // The shelf drifts with the pointer, so there the pointer is something
+  // moving. Everywhere else only a change of state is.
+  useEffect(() => {
+    const el = gl.domElement
+    const onMove = () => { if (useAlbumStore.getState().mode === MODES.SHELF) invalidate() }
+    el.addEventListener('pointermove', onMove, { passive: true })
+    const unsubscribe = useAlbumStore.subscribe(() => invalidate())
+    return () => { el.removeEventListener('pointermove', onMove); unsubscribe() }
+  }, [gl, invalidate])
+
+  useMotion((delta) => {
+    let moving = false
     // 1 while the album is still shut, 0 once it is open. There is no shut-at-
     // the-back case any more: reading stops at the last spread, so the album
     // never closes against its own back board — and treating the last spread
@@ -144,15 +156,15 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
       // Ease the distance, then solve the look-at from wherever it has got to,
       // so the anchored spot stays under the pointer throughout the move and
       // not merely once it settles.
-      easing.damp(dist, 'value', leanDistance(shot, focus, camera.fov, aspect), 0.3, delta)
+      moving = easing.damp(dist, 'value', leanDistance(shot, focus, camera.fov, aspect), 0.3, delta)
       const halfH = dist.value * Math.tan(MathUtils.degToRad(camera.fov) / 2)
       const halfW = halfH * aspect
       const { x, y } = anchoredTarget(focus, halfW, halfH)
 
       // Square on to the page while leaning: an anchored zoom only holds if
       // the camera is looking straight down its own axis.
-      easing.damp3(camera.position, [x, y, focus.z + dist.value], 0.18, delta)
-      easing.damp3(current.current, [x, y, focus.z], 0.18, delta)
+      moving = easing.damp3(camera.position, [x, y, focus.z + dist.value], 0.18, delta) || moving
+      moving = easing.damp3(current.current, [x, y, focus.z], 0.18, delta) || moving
     } else {
       // On the shelf the viewer sets the distance with the wheel; everywhere
       // else the shot decides it.
@@ -161,7 +173,7 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
         : fitDistance(camera.fov, aspect, shot.box, shot.pad)
       // NaN reaching the camera is unrecoverable — the damping carries it
       // forward for every frame after — so it stops here.
-      if (!Number.isFinite(distance)) return
+      if (!Number.isFinite(distance)) return false
       dist.value = distance
 
       // On the shelf the camera drifts with the pointer, which lets you look
@@ -170,7 +182,7 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
         ? [pointer.x * SHELF_PARALLAX.x, pointer.y * SHELF_PARALLAX.y]
         : [0, 0]
 
-      easing.damp3(
+      moving = easing.damp3(
         camera.position,
         [
           shot.target[0] + (shot.offsetX ?? 0) + drift[0],
@@ -180,11 +192,12 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
         0.45,
         delta
       )
-      easing.damp3(current.current, [shot.target[0] + drift[0] * 0.35, shot.target[1] + drift[1] * 0.35, shot.target[2]], 0.45, delta)
+      moving = easing.damp3(current.current, [shot.target[0] + drift[0] * 0.35, shot.target[1] + drift[1] * 0.35, shot.target[2]], 0.45, delta) || moving
     }
 
     lookTarget.copy(current.current)
     camera.lookAt(lookTarget)
+    return moving
   })
 
   return null

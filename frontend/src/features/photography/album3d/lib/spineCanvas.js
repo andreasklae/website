@@ -47,11 +47,11 @@ export function paintSpine(canvas, album, { language = 'en', index = 0, aspect =
 
   // Rolled edges catch the light.
   const edge = ctx.createLinearGradient(0, 0, SPINE_W, 0)
-  edge.addColorStop(0, 'rgba(0,0,0,0.45)')
+  edge.addColorStop(0, 'rgba(0,0,0,0.12)')
   edge.addColorStop(0.12, 'rgba(255,255,255,0.07)')
   edge.addColorStop(0.5, 'rgba(255,255,255,0.02)')
   edge.addColorStop(0.88, 'rgba(255,255,255,0.05)')
-  edge.addColorStop(1, 'rgba(0,0,0,0.45)')
+  edge.addColorStop(1, 'rgba(0,0,0,0.12)')
   ctx.fillStyle = edge
   ctx.fillRect(0, 0, SPINE_W, SPINE_H)
 
@@ -169,5 +169,9 @@ export function paintSpine(canvas, album, { language = 'en', index = 0, aspect =
 
   ctx.restore()
 
-  return canvas
+  // Where the holder is, in texture coordinates: brass and paper, not cloth.
+  return [
+    holder.x / SPINE_W, 1 - (holder.y + holder.h) / SPINE_H,
+    (holder.x + holder.w) / SPINE_W, 1 - holder.y / SPINE_H,
+  ]
 }

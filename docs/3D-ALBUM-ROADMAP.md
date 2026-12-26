@@ -74,7 +74,7 @@ The brief left gaps; these are the calls being made. Flagged so they are easy to
   measures an image at runtime.
 - Emit a `blurhash`/dominant-colour per image for placeholder planes.
 - Wire into `vite.config.js` beside the existing highlights-manifest plugin; cache by
-  source mtime+size so reruns are cheap. Derivatives are gitignored and built on demand.
+  source content so reruns are cheap. Derivatives are committed.
 
 ### Phase 2 — Layout compiler
 - Pure, unit-testable function: story JSON → page list, implementing §2.1–2.4.
@@ -131,13 +131,67 @@ The brief left gaps; these are the calls being made. Flagged so they are easy to
 - [x] Phase 3 — Scene shell & perf floor *(fit-solving camera rig, texture residency, lazy 3D chunk)*
 - [x] Phase 4 — Shelf & spines *(cloth boards, brass label holders, two-line handwritten titles)*
 - [x] Phase 5 — Cover reveal *(built; motion unverified — see note)*
-- [x] Phase 6 — Pages & turning *(bone-skinned pages; face compositing verified visually)*
+- [x] Phase 6 — Pages & turning *(bent in the vertex shader since the second pass, see §6)*
 - [~] Phase 7 — Interactions *(hover-zoom, stack sifting, nav wired; needs a live browser to confirm feel)*
 - [~] Phase 8 — Polish & integration *(code-split, WebGL fallback, reduced motion done; mobile pass outstanding)*
 
 ---
 
-## 6. Verification note
+## 6. Second pass: light, and what it costs *(2026-12-26)*
+
+The first version redrew the scene for as long as the page was open. Measured on an
+8 GB M2 at 1440×860 with nothing moving: 31 redraws a second of 2858×1720 pixels,
+408 draw calls, 100 textures. That was the machine's limit, spent on a still picture.
+
+Rules that replace §0's "no realtime lights, no shadow maps" and Phase 6's bones:
+
+- **Nothing is drawn unless something moved.** `frameloop="demand"`; a component calls
+  `useMotion` (`lib/motion.js`) and returns true while it still has somewhere to go. The
+  lamp's shadow map is kept between frames too, and redrawn only by what casts one.
+- **A shut book is five meshes.** Leaves bend in the vertex shader (`lib/leafMaterial.js`),
+  not on 27 bones each, and only the four round the open spread are separate; the rest are
+  a solid block. The curve is in `lib/bookShape.js` and cannot pass through a page.
+- **Static things are one mesh each**: the bookcase, the other books.
+- **The canvas is only resized at rest.** Resizing took up to 150 ms.
+- **No `backdrop-filter` over the canvas** (`.over-scene` in `index.css`). Eighteen
+  frosted buttons were enough to miss every other frame.
+- **Realism goes in materials, not passes.** Soft shadows, the lamp's dome and the shade
+  inside the case are in `lib/roomLight.js`. There is no post-processing.
+- **A photograph lying still is the image file exactly.** Only its page is lit.
+
+After: 0 redraws at rest, 16.7 ms a frame moving (17.6–18.4 while pages turn), 51–60 draw calls (147–210 in frames that redraw the shadows: picking up, turning), 31–43 textures.
+Measured in one browser on one machine; no phone has been measured.
+
+The image cache also went by modification time, which git resets at every checkout, so each
+new clone re-encoded all 428 photographs. It goes by content now.
+
+### The wall *(2026-12-26)*
+
+The tapestry was an 811-pixel-high photograph enlarged about four times on screen. It is
+now a drawing in code, after that hanging: `lib/verdure/`.
+
+- `verdure.js` is the scene, `foliage.js`, `landscape.js` and `birds.js` what it is made
+  of, `brush.js` the hatching. Units are 2500 × 1000 to one repeat.
+- **The repeat is not a special case.** Each element says how far it reaches, and anything
+  over the edge is painted again on the other side (`Cartoon.paint`). The oaks stand
+  across the join on purpose. It carries on round both corners of the room.
+- `weave.js` paints it in strips in a worker, fades it to the original's colours (compared
+  by tenths of brightness) and packs it as BC1 (`bc1.js`): 10240 × 4096 in 28 MB of
+  graphics memory, where plain colour would take 220.
+- Without that format (most phones) it is 3200 × 1280 in plain colour.
+- A coarse one goes up first and the fine one replaces it, because the fine one takes
+  about eight seconds on an M2, in the worker.
+- Edges stepped thread by thread were tried and taken out: up close it looked pixelated.
+
+The original image is in git history: `frontend/public/textures/wall-tapestry.webp`.
+
+From the console in dev: `__album.motion.rate = 0.1` for slow motion, `0.0001` to freeze.
+
+---
+
+## 7. Verification note
+
+*(Corrected 2026-12-26: motion has since been checked in a visible desktop browser; see §6. A real phone has not.)*
 
 Page compositing was verified by painting real album faces to canvas and
 inspecting them: cover, memo, postcard, printed photos, and the stack all

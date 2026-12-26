@@ -206,3 +206,17 @@
     display: none;  /* Safari and Chrome */
   }
 }
+
+/* Over the 3D album scene, glass is tinted rather than frosted: frosting has to
+   be worked out again for every frame that moves behind it. */
+.over-scene *,
+.over-scene *::before,
+.over-scene *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.over-scene nav .glass-bubble:not(.absolute) {
+  background-color: rgba(222, 212, 199, 0.8) !important;
+  /* The filter was also what the badge inside is positioned against. */
+  contain: layout;
+}

@@ -25,9 +25,37 @@ export const VARIANTS = {
 }
 
 // Bumped when the derivative RULES change, not just the code: the per-file
-// fingerprint is only size and mtime, so without this every image would keep
+// fingerprint is only about the source, so without this every image would keep
 // the derivatives it already has and a rule change would do nothing.
 const CACHE_VERSION = 2
+
+/**
+ * What a source image is, whatever git has done to it since.
+ *
+ * This was size and modification time, and git gives every file a new time at
+ * every checkout. So each clone and worktree took all 428 photographs for new
+ * and encoded them again, several minutes on every core, with the finished
+ * derivatives already sitting there committed. Size and the two ends of the
+ * file are enough to tell photographs apart, and cost next to nothing to read.
+ */
+export async function fingerprintOf(file, size) {
+  const span = 64 * 1024
+  const hash = crypto.createHash('sha1')
+  const handle = await fs.open(file, 'r')
+  try {
+    for (const at of [0, Math.max(0, size - span)]) {
+      const { buffer, bytesRead } = await handle.read(Buffer.alloc(span), 0, span, at)
+      hash.update(buffer.subarray(0, bytesRead))
+    }
+  } finally {
+    await handle.close()
+  }
+  return `${CACHE_VERSION}:${size}:${hash.digest('hex').slice(0, 16)}`
+}
+
+/** An entry from before that: same rules, same size, and a time worth nothing. */
+const isOlderStyle = (fingerprint, size) =>
+  new RegExp(`^${CACHE_VERSION}:${size}:\\d{12,14}$`).test(fingerprint)
 
 /** Stable short id for a source path — sidesteps spaces/unicode in the originals. */
 export const imageId = (relPath) =>
@@ -79,11 +107,11 @@ async function processImage(relPath, { publicDir, outDir, cache, force }) {
   }
 
   const id = imageId(relPath)
-  const fingerprint = `${CACHE_VERSION}:${stat.size}:${Math.round(stat.mtimeMs)}`
+  const fingerprint = await fingerprintOf(srcPath, stat.size)
   const cached = cache[relPath]
 
   // Trust the cache only if every derivative it claims is still on disk.
-  if (!force && cached && cached.fingerprint === fingerprint) {
+  if (!force && cached && (cached.fingerprint === fingerprint || isOlderStyle(cached.fingerprint, stat.size))) {
     const intact = Object.keys(VARIANTS).every(
       (v) => !cached.entry.variants[v] || fsSync.existsSync(path.join(outDir, cached.entry.variants[v]))
     )

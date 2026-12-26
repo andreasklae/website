@@ -42,8 +42,11 @@ export function shade(hex, amount) {
 }
 
 /**
- * Bookbinding cloth: a woven grid, irregular slubs where threads bunch, and
- * wear along the edges where a book is handled.
+ * Bookbinding cloth, as COLOUR: thread that took the dye unevenly, a few slubs,
+ * broad mottling, and a little wear at the very edge.
+ *
+ * The weave itself is not here. Drawn as lines it reads as tartan close to and
+ * shimmers from across the room; it is relief, and `paintWeave` makes that.
  */
 export function paintCloth(ctx, w, h, colour, seed = 1) {
   const rnd = seeded(seed)
@@ -51,67 +54,85 @@ export function paintCloth(ctx, w, h, colour, seed = 1) {
   ctx.fillStyle = colour
   ctx.fillRect(0, 0, w, h)
 
-  // The weave: a fine grid, each line varying slightly in strength so it
-  // reads as thread rather than as a screen.
+  // Thread, along and across: short lengths, each only just its own shade.
   ctx.save()
-  const pitch = Math.max(3, Math.round(w / 260))
-  for (let x = 0; x < w; x += pitch) {
-    ctx.globalAlpha = 0.05 + rnd() * 0.07
+  for (let i = 0; i < (w * h) / 420; i++) {
+    const long = 6 + rnd() * 34
+    const down = rnd() > 0.5
+    ctx.globalAlpha = 0.012 + rnd() * 0.034
     ctx.fillStyle = rnd() > 0.5 ? '#ffffff' : '#000000'
-    ctx.fillRect(x, 0, 1, h)
+    ctx.fillRect(rnd() * w - 10, rnd() * h - 10, down ? 1 : long, down ? long : 1)
   }
-  for (let y = 0; y < h; y += pitch) {
-    ctx.globalAlpha = 0.05 + rnd() * 0.07
-    ctx.fillStyle = rnd() > 0.5 ? '#ffffff' : '#000000'
-    ctx.fillRect(0, y, w, 1)
-  }
-  ctx.restore()
-
-  // Slubs: short thickenings in the thread, scattered.
-  ctx.save()
-  for (let i = 0; i < (w * h) / 5000; i++) {
-    const x = rnd() * w
-    const y = rnd() * h
-    const long = rnd() > 0.5
-    ctx.globalAlpha = 0.03 + rnd() * 0.05
-    ctx.fillStyle = rnd() > 0.45 ? '#000000' : '#ffffff'
-    ctx.fillRect(x, y, long ? pitch * (2 + rnd() * 6) : pitch, long ? pitch : pitch * (2 + rnd() * 6))
+  // Slubs, where a thread bunched.
+  for (let i = 0; i < (w * h) / 26000; i++) {
+    const long = 5 + rnd() * 12
+    const down = rnd() > 0.5
+    ctx.globalAlpha = 0.05 + rnd() * 0.05
+    ctx.fillStyle = rnd() > 0.4 ? '#ffffff' : '#000000'
+    ctx.fillRect(rnd() * w, rnd() * h, down ? 1.6 : long, down ? long : 1.6)
   }
   ctx.restore()
 
   // Broad mottling, so the colour is never perfectly flat.
   ctx.save()
-  for (let i = 0; i < 26; i++) {
-    const r = (0.12 + rnd() * 0.3) * Math.max(w, h)
-    const g = ctx.createRadialGradient(rnd() * w, rnd() * h, 0, rnd() * w, rnd() * h, r)
+  for (let i = 0; i < 14; i++) {
+    const r = (0.15 + rnd() * 0.35) * Math.max(w, h)
+    const x = rnd() * w
+    const y = rnd() * h
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
     const dark = rnd() > 0.5
-    g.addColorStop(0, dark ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.035)')
-    g.addColorStop(1, 'rgba(0,0,0,0)')
+    g.addColorStop(0, dark ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.035)')
+    g.addColorStop(1, dark ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)')
     ctx.fillStyle = g
     ctx.fillRect(0, 0, w, h)
   }
   ctx.restore()
 
-  // Edge wear: boards rub pale along their borders before anywhere else.
+  // Wear: only the last few threads, and not evenly along them.
   ctx.save()
-  const edge = Math.min(w, h) * 0.05
-  const sides = [
-    [0, 0, edge, h, 'left'], [w - edge, 0, edge, h, 'right'],
-    [0, 0, w, edge, 'top'], [0, h - edge, w, edge, 'bottom'],
-  ]
-  for (const [x, y, ww, hh, which] of sides) {
-    const horizontal = which === 'left' || which === 'right'
-    const g = ctx.createLinearGradient(
-      x, y,
-      horizontal ? x + (which === 'left' ? ww : -ww) : x,
-      horizontal ? y : y + (which === 'top' ? hh : -hh)
-    )
-    g.addColorStop(0, 'rgba(255,255,255,0.09)')
-    g.addColorStop(1, 'rgba(255,255,255,0)')
+  const size = Math.max(w, h)
+  for (let i = 0; i < 60; i++) {
+    const along = rnd()
+    const edge = Math.floor(rnd() * 4)
+    const x = edge === 0 ? 0 : edge === 1 ? w : along * w
+    const y = edge === 2 ? 0 : edge === 3 ? h : along * h
+    const r = size * (0.006 + rnd() * 0.014)
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, 'rgba(255,244,225,0.04)')
+    g.addColorStop(1, 'rgba(255,244,225,0)')
     ctx.fillStyle = g
-    ctx.fillRect(x, y, ww, hh)
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
   }
   ctx.restore()
+}
+
+/**
+ * Plain weave, as height: each thread rises over one neighbour and dives under
+ * the next, and no two are quite the same thickness. Only for `normalFromCanvas`.
+ */
+export function paintWeave(ctx, w, h, seed = 1, threads = 32) {
+  const rnd = seeded(seed)
+  const image = ctx.createImageData(w, h)
+  const warp = Array.from({ length: threads }, () => 0.82 + rnd() * 0.36)
+  const weft = Array.from({ length: threads }, () => 0.82 + rnd() * 0.36)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = (x / w) * threads
+      const v = (y / h) * threads
+      const i = Math.floor(u)
+      const j = Math.floor(v)
+      const over = (i + j) % 2 === 0
+      const across = Math.sin((u - i) * Math.PI)
+      const along = Math.sin((v - j) * Math.PI)
+      const height = over
+        ? Math.pow(across, 0.7) * (0.55 + 0.45 * along) * warp[i]
+        : Math.pow(along, 0.7) * (0.55 + 0.45 * across) * weft[j]
+      const o = (y * w + x) * 4
+      image.data[o] = image.data[o + 1] = image.data[o + 2] = Math.min(255, height * 200)
+      image.data[o + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
 }
 
 /**
@@ -319,7 +340,6 @@ export function normalFromCanvas(source, strength = 1.4) {
   for (let i = 0; i < w * h; i++) {
     height[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255
   }
-  const at = (x, y) => height[((y % h) + h) % h * w + (((x % w) + w) % w)]
 
   const out = document.createElement('canvas')
   out.width = w
@@ -327,23 +347,29 @@ export function normalFromCanvas(source, strength = 1.4) {
   const ctx = out.getContext('2d')
   const img = ctx.createImageData(w, h)
 
+  // Indexed by hand, row by row. This runs over a couple of million pixels
+  // while the page is coming up, and a function call per sample was most of it.
+  const { data } = img
   for (let y = 0; y < h; y++) {
+    const up = ((y + h - 1) % h) * w
+    const here = y * w
+    const down = ((y + 1) % h) * w
     for (let x = 0; x < w; x++) {
+      const l = x === 0 ? w - 1 : x - 1
+      const r = x === w - 1 ? 0 : x + 1
       // Sobel, so a single noisy pixel does not become a spike.
-      const dx =
-        (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1)) -
-        (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1))
-      const dy =
-        (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1)) -
-        (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1))
-      const nx = dx * strength
-      const ny = dy * strength
-      const len = Math.hypot(nx, ny, 1)
-      const i = (y * w + x) * 4
-      img.data[i] = ((nx / len) * 0.5 + 0.5) * 255
-      img.data[i + 1] = ((ny / len) * 0.5 + 0.5) * 255
-      img.data[i + 2] = ((1 / len) * 0.5 + 0.5) * 255
-      img.data[i + 3] = 255
+      const a = height[up + l]
+      const b = height[up + r]
+      const c = height[down + l]
+      const d = height[down + r]
+      const nx = (a + 2 * height[here + l] + c - b - 2 * height[here + r] - d) * strength
+      const ny = (a + 2 * height[up + x] + b - c - 2 * height[down + x] - d) * strength
+      const k = 127.5 / Math.sqrt(nx * nx + ny * ny + 1)
+      const i = (here + x) * 4
+      data[i] = nx * k + 127.5
+      data[i + 1] = ny * k + 127.5
+      data[i + 2] = k + 127.5
+      data[i + 3] = 255
     }
   }
   ctx.putImageData(img, 0, 0)
@@ -375,21 +401,6 @@ export function roughnessFromCanvas(source, min = 0.52, max = 0.88) {
   out.height = h
   out.getContext('2d').putImageData(src, 0, 0)
   return out
-}
-
-/**
- * Soft darkening toward the edges of a texture, standing in for the ambient
- * occlusion of a recess. Painted rather than computed: the bay is a box, and
- * a box lit by one lamp with no shadow maps is uniformly bright right into
- * its corners, which is the single most artificial thing about it.
- */
-export function vignette(ctx, w, h, strength = 0.55) {
-  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2)
-  g.addColorStop(0, 'rgba(0,0,0,0)')
-  g.addColorStop(0.55, 'rgba(0,0,0,0)')
-  g.addColorStop(1, `rgba(0,0,0,${strength})`)
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, w, h)
 }
 
 /**

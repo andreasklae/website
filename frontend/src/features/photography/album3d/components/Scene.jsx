@@ -1,6 +1,10 @@
 import { Suspense, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { lampLevel } from '../lib/lampLevel'
+import Moonlight from './Moonlight'
+import Furnishing from './Furnishing'
+import Resolution from './Resolution'
+import WarmUp from './WarmUp'
 import Shelf, { useShelfLayout } from './Shelf'
 import Room, { SLIDE_ROOM } from './Room'
 import Lamp from './Lamp'
@@ -22,8 +26,8 @@ import DevStill from './DevStill'
  * So this comes up with the lamp and goes down with it, and the bulb keeps
  * doing the modelling nearby.
  */
-const FILL = 0.8
-const FILL_SKY = 0.4
+const FILL = 0.55
+const FILL_SKY = 0.75
 
 function RoomFill() {
   const fill = useRef()
@@ -62,20 +66,21 @@ export default function Scene({ shelf, album, language }) {
       <CameraRig shelfWidth={shelfWidth} />
       {new URLSearchParams(location.search).has('still') && <DevStill />}
 
-      {/*
-        Enough moonlight to find the lamp's cord by, and no more, so the lamp
-        is what lights the room. Still no shadow maps — they are what costs
-        frames here, and the room reads without them.
-      */}
-      <ambientLight intensity={0.3} color="#8294ad" />
-      <hemisphereLight args={['#8ea3c0', '#3a2c1e', 0.36]} />
+      <Resolution />
+
+      {/* Enough of the night to find the lamp's cord by, and no more. */}
+      <ambientLight intensity={0.16} color="#7f95b8" />
+      <hemisphereLight args={['#8ea3c0', '#2c2a2e', 0.2]} />
+      <Moonlight />
       <RoomFill />
       {/* Clear of the case's right-hand upright, so it hangs beside the
           bookcase rather than in front of it. */}
       <Lamp x={lampX(booksRight, SLIDE_ROOM)} />
 
       <Suspense fallback={null}>
+        <WarmUp />
         <Room booksLeft={booksLeft} booksRight={booksRight} />
+        <Furnishing left={booksLeft - 0.02} right={booksRight + SLIDE_ROOM} />
         {/*
           The row does not move. Sliding the shelf to bring an album to the
           middle also slid it relative to the bookcase it is standing in, which

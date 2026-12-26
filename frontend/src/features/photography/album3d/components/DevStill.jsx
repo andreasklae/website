@@ -25,7 +25,7 @@ export default function Still() {
     useAlbumStore.getState().setLamp(true)
     let t = performance.now()
     const id = setInterval(() => { t += 33; advance(t) }, 16)
-    return () => { clearInterval(id); setFrameloop('always') }
+    return () => { clearInterval(id); setFrameloop('demand') }
   }, [advance, setFrameloop])
 
   return null

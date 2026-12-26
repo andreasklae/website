@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ACESFilmicToneMapping, Color } from 'three'
+import { useEffect, useRef, useState } from 'react'
+import { ACESFilmicToneMapping, BasicShadowMap, Color } from 'three'
 import Scene from './components/Scene'
 import Controls from './components/Controls'
 import PhotoOverlay from './components/PhotoOverlay'
@@ -8,18 +8,25 @@ import { useAlbumData } from './lib/useAlbumData'
 import { ensureFonts } from './lib/fonts'
 import { MODES, useAlbumStore } from './lib/store'
 import { lampLevel } from './lib/lampLevel'
+import { motion } from './lib/motion'
 
-/** True when the device says the viewer prefers less motion. */
-const prefersReducedMotion = () =>
-  typeof window !== 'undefined' &&
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-
-export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en }) {
+export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en, onHolding }) {
   const { shelf, album } = useAlbumData()
   const mode = useAlbumStore((s) => s.mode)
   const setNarrow = useAlbumStore((s) => s.setNarrow)
+  const holding = mode !== MODES.SHELF
+
+  useEffect(() => { onHolding?.(holding) }, [holding, onHolding])
 
   useEffect(() => { ensureFonts() }, [])
+
+  // Frosted glass over a moving picture has to be frosted again every frame,
+  // and the site's buttons are eighteen panes of it: enough on its own to miss
+  // every other frame. Over this one page they are tinted instead (index.css).
+  useEffect(() => {
+    document.documentElement.classList.add('over-scene')
+    return () => document.documentElement.classList.remove('over-scene')
+  }, [])
 
   // A two-page spread is unreadable below roughly a tablet, so the scene
   // switches to framing one page at a time. Driven by the canvas box rather
@@ -50,13 +57,14 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en 
     renderer.current = null
   }, [])
 
-  const dpr = useMemo(() => [1, prefersReducedMotion() ? 1.25 : 2], [])
-
   return (
     <div className="absolute inset-0 touch-pan-y">
       <Canvas
-        dpr={dpr}
-        gl={{ antialias: true, powerPreference: 'high-performance', alpha: false }}
+        // Drawn when something moves, and not otherwise: see lib/motion.js.
+        frameloop="demand"
+        dpr={[1, 1.5]}
+        shadows={{ type: BasicShadowMap, autoUpdate: false }}
+        gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }}
         camera={{ fov: 30, position: [0, 0.10, 3.35], near: 0.1, far: 40 }}
         key={attempt}
         onCreated={({ gl, scene, camera }) => {
@@ -77,7 +85,7 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en 
           if (import.meta.env?.DEV) {
             // Somewhere to look from the console when the scene is not
             // showing what it should.
-            window.__album = { gl, scene, camera, lampLevel, store: useAlbumStore }
+            window.__album = { gl, scene, camera, lampLevel, motion, store: useAlbumStore }
           }
           gl.toneMapping = ACESFilmicToneMapping
           gl.toneMappingExposure = 1.15
@@ -87,6 +95,14 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en 
       >
         <Scene shelf={shelf} album={album} language={language} />
       </Canvas>
+
+      {/* The edges of the room fall away. Laid over the canvas rather than
+          drawn in it, and gone when there are photographs to look at. */}
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${mode === MODES.SHELF ? 'opacity-100' : 'opacity-0'}`}
+        style={{ background: 'radial-gradient(120% 95% at 56% 54%, transparent 48%, rgba(6,4,3,0.62) 100%)' }}
+      />
 
       <Controls getText={getText} />
       <PhotoOverlay getText={getText} />

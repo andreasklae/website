@@ -1,6 +1,7 @@
-// The tapestry has to cover the wall the camera can actually see.
+// The tapestry has to cover the wall the camera can actually see, and to join
+// up with itself.
 //
-// It did not, and the reason is worth keeping a test for: the shelf shot
+// It did not cover it once, and the reason is worth keeping a test for: the shelf shot
 // frames the row by WIDTH, so a narrow window drives the camera backwards
 // until the row fits across it — and a portrait phone therefore sees roughly
 // three times as much wall vertically as a laptop does. A hanging sized
@@ -13,7 +14,7 @@ import { readFileSync } from 'node:fs'
 import { PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three'
 import { ZOOM, cameraPose, shelfShot } from '../../src/features/photography/album3d/lib/shelfView.js'
 import { depthFor } from '../../src/features/photography/album3d/lib/albumDepth.js'
-import { panelRect, roomWidth } from '../../src/features/photography/album3d/lib/wallPanel.js'
+import { REPEAT, alongWall, papering, roomWidth } from '../../src/features/photography/album3d/lib/wallPanel.js'
 import { CASE_BACK_Z, CEILING_Y, FLOOR_Y, PANEL_Z, ROOM_DEPTH, SLIDE_ROOM } from '../../src/features/photography/album3d/lib/room.js'
 import { PAGE_HEIGHT } from '../../src/features/photography/album3d/lib/dimensions.js'
 
@@ -60,20 +61,16 @@ function seenWall(aspect, { total }, zoom) {
 const ASPECTS = []
 for (let a = 0.4; a <= 3.0001; a += 0.05) ASPECTS.push(a)
 
-test('no bare wall shows around the tapestry, at any viewport or zoom', () => {
+test('no bare wall shows above or below the tapestry, at any viewport or zoom', () => {
   const bay = shelf()
-  const panel = panelRect(bay.midX)
   // Zoomed right out is the case that matters: that is when the most wall is
   // in frame.
   for (const aspect of ASPECTS) {
     for (const zoom of [ZOOM.min, ZOOM.start, ZOOM.max]) {
       const seen = seenWall(aspect, bay, zoom)
       assert.ok(
-        seen.x0 >= panel.x0 && seen.x1 <= panel.x1 && seen.y0 >= panel.y0 && seen.y1 <= panel.y1,
-        `aspect ${aspect.toFixed(2)} zoom ${zoom} sees wall ` +
-        `x ${seen.x0.toFixed(2)}..${seen.x1.toFixed(2)} y ${seen.y0.toFixed(2)}..${seen.y1.toFixed(2)}, ` +
-        `outside the panel x ${panel.x0.toFixed(2)}..${panel.x1.toFixed(2)} ` +
-        `y ${panel.y0.toFixed(2)}..${panel.y1.toFixed(2)}`
+        seen.y0 >= FLOOR_Y && seen.y1 <= CEILING_Y,
+        `aspect ${aspect.toFixed(2)} zoom ${zoom} sees y ${seen.y0.toFixed(2)}..${seen.y1.toFixed(2)}`
       )
     }
   }
@@ -91,22 +88,23 @@ test('the camera stays inside the room at every zoom and viewport', () => {
   }
 })
 
-test('the room is wider than the hanging on it', () => {
+test('the paper goes round the corners without a jump', () => {
   const bay = shelf()
-  const panel = panelRect(bay.midX)
   const width = roomWidth(bay.interiorW)
-  assert.ok(width >= panel.width + 4, `room ${width.toFixed(1)} vs panel ${panel.width}`)
-  assert.ok(bay.midX - width / 2 <= panel.x0, 'the hanging runs off the left of the wall')
-  assert.ok(bay.midX + width / 2 >= panel.x1, 'the hanging runs off the right of the wall')
-})
-
-test('the tapestry keeps its own proportions', () => {
-  const panel = panelRect(shelf().midX)
-  assert.ok(Math.abs(panel.width / panel.height - 2000 / 811) < 1e-9, 'the image is being stretched')
-})
-
-test('the tapestry runs the full height of the wall', () => {
-  const panel = panelRect(shelf().midX)
-  assert.equal(panel.y0, FLOOR_Y)
-  assert.equal(panel.y1, CEILING_Y)
+  const g = papering(bay.midX, width)
+  const p = g.attributes.position, uv = g.attributes.uv
+  // Each wall is four vertices; the last two of one stand on the first two of
+  // the next, and must show the same place in the drawing.
+  for (const [i, j] of [[2, 4], [3, 5], [6, 8], [7, 9]]) {
+    for (const [a, k] of [[p, 3], [uv, 2]]) {
+      for (let n = 0; n < k; n++) {
+        assert.ok(Math.abs(a.array[i * k + n] - a.array[j * k + n]) < 1e-4, `corner ${i}/${j}`)
+      }
+    }
+  }
+  assert.ok(width > REPEAT, 'the wall is at least one repeat wide')
+  // Never stretched: a unit along the wall is the same share of the drawing
+  // everywhere, and its height is the ceiling's.
+  assert.ok(Math.abs(alongWall(bay.midX + REPEAT, bay.midX) - alongWall(bay.midX, bay.midX) - 1) < 1e-9)
+  assert.ok(Math.abs(p.array[1] - FLOOR_Y) < 1e-5 && Math.abs(p.array[4] - CEILING_Y) < 1e-5, 'floor to ceiling')
 })

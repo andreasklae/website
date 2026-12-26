@@ -1,9 +1,11 @@
-import { useFrame } from '@react-three/fiber'
+import { useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
-import { CanvasTexture, LinearFilter, SRGBColorSpace } from 'three'
+import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from 'three'
 import Album from './Album'
-import { PAGE_WIDTH } from './Page'
-import { paintFace } from '../lib/faceCanvas'
+import { PAGE_HEIGHT, PAGE_WIDTH } from '../lib/dimensions'
+import { SQUARE, bookThickness } from '../lib/bookShape'
+import { useMotion } from '../lib/motion'
+import { FACE_H, FACE_W, paintFace } from '../lib/faceCanvas'
 import { ensureFonts } from '../lib/fonts'
 import { imageCache } from '../lib/textures'
 import { useSpineTexture } from '../lib/useSpineTexture'
@@ -80,59 +82,73 @@ export const READING_PLANE_Z = -PAGE_WIDTH / 2 + PAGE_WIDTH * 0.35
  */
 export const TURNED_X = -PAGE_WIDTH / 2
 
-// Covers are painted at a fraction of page resolution. They are never read
-// like a page, and five full-size boards would cost ~28MB of texture.
-const COVER_SCALE = 0.62
+// A cover on the shelf is seen small and at an angle, so it is painted small.
+// The one in your hands is painted again at a size worth looking at.
+const COVER_SCALE = { shelved: 0.45, held: 1.25 }
 
 /**
- * Paints a board on mount, so an album's cover is already there the moment it
- * turns rather than appearing once something touches it. The same call makes
- * the back board, which is otherwise bare paper on a shelved album.
+ * Paints the front board on mount, so an album's cover is already there the
+ * moment it turns. Only the front: nobody ever sees the back of these.
+ *
+ * Returns the texture and where on it the photograph is, since a print pasted
+ * on cloth has none of the cloth's weave and more of a shine.
  */
-function useBoardTexture(album, language, kind, colours) {
-  const [texture, setTexture] = useState(null)
+function useCover(album, language, colours, held) {
+  const invalidate = useThree((s) => s.invalidate)
+  const [cover, setCover] = useState(null)
 
   useEffect(() => {
     let cancelled = false
     const canvas = document.createElement('canvas')
-    const tex = new CanvasTexture(canvas)
-    tex.colorSpace = SRGBColorSpace
-    tex.minFilter = tex.magFilter = LinearFilter
-    tex.generateMipmaps = false
-    tex.anisotropy = 4
+    const texture = new CanvasTexture(canvas)
+    texture.colorSpace = SRGBColorSpace
+    texture.minFilter = LinearMipmapLinearFilter
+    texture.magFilter = LinearFilter
+    texture.anisotropy = 8
 
-    // The same face description the album's own page 0 is built from, so the
-    // board and the first leaf are the same image. The cloth is passed to the
-    // painter rather than smuggled through the slot.
-    const face = kind === 'back-cover'
-      ? { role: 'back-cover', slots: [{ kind: 'back-cover', title: album.title }] }
-      : {
-          role: 'cover',
-          slots: [{
-            kind: 'cover',
-            title: album.title,
-            subtitle: album.camera,
-            dates: album.dates,
-            photo: album.cover,
-          }],
-        }
-
-    const paint = () => {
-      if (cancelled) return
-      paintFace(canvas, face, { language, images: imageCache.map, scale: COVER_SCALE, ...colours })
-      tex.needsUpdate = true
+    // The same face the album's own page 0 is built from.
+    const face = {
+      role: 'cover',
+      slots: [{
+        kind: 'cover',
+        title: album.title,
+        subtitle: album.camera,
+        dates: album.dates,
+        photo: album.cover,
+      }],
     }
 
-    ensureFonts().then(() => {
-      paint()
-      if (kind !== 'back-cover' && album.cover) imageCache.load(album.cover, 'page').then(paint)
+    // Painted once, when there is something to paint: the last cover stays up
+    // until this one is ready.
+    Promise.all([
+      ensureFonts(),
+      album.cover ? imageCache.load(album.cover, 'page') : null,
+    ]).then(() => {
+      if (cancelled) return
+      const [print] = paintFace(canvas, face, {
+        language, images: imageCache.map, scale: held ? COVER_SCALE.held : COVER_SCALE.shelved, ...colours,
+      })
+      texture.needsUpdate = true
+      const r = print?.rect
+      const pad = r ? Math.min(r.w, r.h) * 0.05 : 0
+      setCover((old) => {
+        old?.texture.dispose()
+        return {
+          texture,
+          // Out to the white border, which is wider at the foot.
+          print: r ? [(r.x - pad) / FACE_W, 1 - (r.y + r.h + pad * 1.5) / FACE_H, (r.x + r.w + pad) / FACE_W, 1 - (r.y - pad) / FACE_H] : null,
+        }
+      })
+      invalidate()
     })
+    return () => { cancelled = true }
+  }, [album, language, colours, held, invalidate])
 
-    setTexture(tex)
-    return () => { cancelled = true; tex.dispose(); canvas.width = canvas.height = 1 }
-  }, [album, language, kind, colours])
+  const last = useRef(null)
+  last.current = cover
+  useEffect(() => () => last.current?.texture.dispose(), [])
 
-  return texture
+  return cover
 }
 
 /**
@@ -150,10 +166,8 @@ export default function AlbumBook({ album, full, index, language, active, partX 
   const pagePlaneZ = READING_PLANE_Z + blockCentre(depth, pageDepth)
 
   const colours = clothFor(index)
-  const { cloth } = colours
-
-  const coverTexture = useBoardTexture(album, language, 'cover', colours)
-  const backCoverTexture = useBoardTexture(album, language, 'back-cover', colours)
+  const cover = useCover(album, language, colours, active)
+  const thickness = bookThickness(album.id, leaves)
   const group = useRef()
   const mode = useAlbumStore((s) => s.mode)
   const hoveredAlbum = useAlbumStore((s) => s.hoveredAlbum)
@@ -173,7 +187,7 @@ export default function AlbumBook({ album, full, index, language, active, partX 
   // back is the exact reverse of taking it out — two separately damped
   // channels drift apart and the reverse never quite matches. The hover lift
   // is eased separately because it is not part of that movement.
-  const motion = useRef({ out: 0, lift: 0, part: 0 }).current
+  const motion = useRef({ out: 0, lift: 0, part: 0, placed: false }).current
 
   // Tell the camera which plane this album's pages sit on.
   useEffect(() => {
@@ -182,13 +196,18 @@ export default function AlbumBook({ album, full, index, language, active, partX 
     setActiveX(shelfX)
   }, [active, pagePlaneZ, shelfX, setPlaneZ, setActiveX])
 
-  useFrame((_, delta) => {
+  useMotion((delta) => {
     const g = group.current
-    if (!g) return
+    if (!g) return false
 
-    easing.damp(motion, 'out', active ? 1 : 0, TURN_SMOOTHING, delta)
-    easing.damp(motion, 'lift', hovered ? 1 : 0, 0.24, delta)
-    easing.damp(motion, 'part', partX, 0.3, delta)
+    // Each says whether it still has anywhere to go.
+    const moving = [
+      easing.damp(motion, 'out', active ? 1 : 0, TURN_SMOOTHING, delta),
+      easing.damp(motion, 'lift', hovered ? 1 : 0, 0.24, delta),
+      easing.damp(motion, 'part', partX, 0.3, delta),
+    ].some(Boolean)
+    if (!moving && motion.placed) return false
+    motion.placed = true
 
     const { turn, z } = poseFor(motion.out, FORWARD_Z)
     // Hovering tips the album up and turns it partway, far enough to read the
@@ -201,10 +220,13 @@ export default function AlbumBook({ album, full, index, language, active, partX 
     g.rotation.y = SHELF_ROTATION + (READING_ROTATION - SHELF_ROTATION) * turn + peek * HOVER_TURN
     g.position.set(
       motion.part + turn * TURNED_X + peek * HOVER_SHIFT_X,
-      lift,
+      // Shelved, it stands on its boards; in your hands, its pages are what
+      // the camera is centred on.
+      lift + SQUARE * (1 - turn),
       SPINE_SEAT + z + peek * HOVER_FORWARD
     )
-  })
+    return moving
+  }, { casts: true })
 
   return (
     <group
@@ -231,6 +253,10 @@ export default function AlbumBook({ album, full, index, language, active, partX 
         else selectAlbum(album.id)
       }}
     >
+      {/* One box to point at, whatever the book is made of. */}
+      <mesh visible={false} position={[0, 0, -PAGE_WIDTH / 2]}>
+        <boxGeometry args={[thickness, PAGE_HEIGHT + SQUARE * 2, PAGE_WIDTH + SQUARE]} />
+      </mesh>
       <Album
         planeZ={pagePlaneZ}
         hingeX={shelfX + TURNED_X}
@@ -242,8 +268,7 @@ export default function AlbumBook({ album, full, index, language, active, partX 
         albumId={album.id}
         active={active}
         language={language}
-        coverTexture={coverTexture}
-        backCoverTexture={backCoverTexture}
+        cover={cover}
         spineTexture={spineTexture}
       />
     </group>

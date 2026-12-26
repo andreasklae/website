@@ -1,43 +1,51 @@
-// How big the tapestry on the back wall has to be.
+// How the tapestry goes round the room.
 //
-// It runs the full height of the wall, floor to ceiling, which is how a
-// verdure hanging of this kind was actually used — and it settles a problem
-// that sizing by eye did not: the shelf shot frames the bay by WIDTH, so a
-// narrow window drives the camera backwards until the row fits across it, and
-// a portrait phone therefore sees roughly three times as much wall vertically
-// as a laptop does. A hanging sized against a 16:9 window falls off the top
-// and bottom of a phone.
+// It runs floor to ceiling, and it repeats: the drawing's right edge carries
+// on into its left, so the wall has no edge to hide however far back a tall
+// phone pushes the camera. It turns the corners too, the way paper does.
 
-import { CEILING_HEIGHT, CEILING_Y, FLOOR_Y } from './room.js'
+import { BufferAttribute, BufferGeometry } from 'three'
+import { HEIGHT, WIDTH } from './verdure/brush.js'
+import { CEILING_HEIGHT, CEILING_Y, FLOOR_Y, PANEL_Z, ROOM_DEPTH, WALL_Z } from './room.js'
 
-/** The supplied tapestry's own proportions; it is never stretched. */
-export const TAPESTRY_ASPECT = 2000 / 811
+/** How wide one repeat of the drawing is, in the room. It is never stretched. */
+export const REPEAT = (CEILING_HEIGHT * WIDTH) / HEIGHT
 
 /**
- * Where it hangs across the wall. The camera stands to the right of the case
- * and looks back across it, so what it can see of the wall sits well to the
- * left of the bay's own centre.
+ * Where a repeat starts, from the middle of the bookcase. This is what decides
+ * which part of the scene is seen beside the case and which is behind it.
  */
-export const PANEL_OFFSET_X = -2.5
+export const START_X = -2.5 - REPEAT / 2
 
-/** Floor to ceiling, at the image's own proportions. */
-export function panelRect(midX) {
-  const height = CEILING_HEIGHT
-  const width = height * TAPESTRY_ASPECT
-  const cx = midX + PANEL_OFFSET_X
-  const cy = (FLOOR_Y + CEILING_Y) / 2
-  return {
-    width,
-    height,
-    cx,
-    cy,
-    x0: cx - width / 2,
-    x1: cx + width / 2,
-    y0: FLOOR_Y,
-    y1: CEILING_Y,
+/** Wide enough that both side walls are out of the shelf's way. */
+export const roomWidth = (interiorW) => Math.max(interiorW + 16, REPEAT + 6)
+
+/** How far along the drawing a point on the back wall is, in repeats. */
+export const alongWall = (x, midX) => (x - midX - START_X) / REPEAT
+
+/** The three walls that are papered, as one strip: left, back, right. */
+export function papering(midX, width) {
+  const inset = PANEL_Z - WALL_Z
+  const left = midX - width / 2 + inset, right = midX + width / 2 - inset
+  const front = PANEL_Z + ROOM_DEPTH
+  const u0 = alongWall(left, midX), u1 = alongWall(right, midX), deep = ROOM_DEPTH / REPEAT
+  const position = [], normal = [], uv = [], index = []
+  const wall = ([ax, az, au], [bx, bz, bu], n) => {
+    const o = position.length / 3
+    for (const [x, z, u] of [[ax, az, au], [bx, bz, bu]]) {
+      position.push(x, FLOOR_Y, z, x, CEILING_Y, z)
+      normal.push(...n, ...n)
+      uv.push(u, 0, u, 1)
+    }
+    index.push(o, o + 2, o + 1, o + 1, o + 2, o + 3)
   }
+  wall([left, front, u0 - deep], [left, PANEL_Z, u0], [1, 0, 0])
+  wall([left, PANEL_Z, u0], [right, PANEL_Z, u1], [0, 0, 1])
+  wall([right, PANEL_Z, u1], [right, front, u1 + deep], [-1, 0, 0])
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(position), 3))
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(normal), 3))
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(uv), 2))
+  g.setIndex(index)
+  return g
 }
-
-/** The room has to be at least big enough to hold the hanging. */
-export const roomWidth = (interiorW) =>
-  Math.max(interiorW + 16, panelRect(0).width + 6)
