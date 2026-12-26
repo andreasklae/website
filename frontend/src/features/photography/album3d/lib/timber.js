@@ -1,4 +1,4 @@
-// Old stained oak, as three pictures: its colour, its relief and its polish.
+// Old oak, as three pictures: its colour, its relief and its polish.
 //
 // The figure is what a saw finds in a tree: growth rings cut at a shallow
 // angle, so that they run nearly straight and now and then close into the long
@@ -50,16 +50,15 @@ class Noise {
 /** Rings across one tile. Whole, so that the last meets the first. */
 const RINGS = 44
 
-const PALE = [146, 98, 56]
-const DEEP = [74, 43, 22]
-const PORE = [38, 22, 12]
+/** Its summer wood, its winter wood, and the pores. */
+const STAINED = { pale: [146, 98, 56], deep: [74, 43, 22], pore: [38, 22, 12] }
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
 
-export function timber(w, h, seed = 11) {
+export function timber(w, h, seed = 11, { pale: PALE, deep: DEEP, pore: PORE } = STAINED) {
   const rnd = seeded(seed)
   const noise = (px, py) => new Noise(rnd, px, py, w, h)
   const bend = noise(2, 4)

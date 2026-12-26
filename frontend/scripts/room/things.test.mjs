@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { CONTACTS } from '../../src/features/room/lib/contacts.js'
+import { CONTACTS, cardOf } from '../../src/features/room/lib/contacts.js'
 import { PAPER, cvPages } from '../../src/features/room/lib/cvPages.js'
 import { cv, turnHeld } from '../../src/features/room/lib/held.js'
 import { PHASES, PLACES, useRoom } from '../../src/features/room/lib/store.js'
@@ -43,13 +43,19 @@ test('stepping back puts down what is held before it moves you', () => {
   assert.equal(room().held, null)
 })
 
-test('cards turn one at a time and stop at either end', () => {
+test('the cards go round, and the pages stop at either end', () => {
   stand(PLACES.DESK)
   room().hold(CARDS)
   assert.ok(turnHeld(-1))
+  assert.equal(cardOf(room().leaf), CONTACTS.length - 1)
+  for (let i = 0; i <= CONTACTS.length; i++) assert.ok(turnHeld(1))
+  assert.equal(cardOf(room().leaf), 0)
+  cv.pages = 3
+  useRoom.setState({ held: FOLDER, leaf: 0 })
+  assert.ok(turnHeld(-1))
   assert.equal(room().leaf, 0)
-  for (let i = 0; i < 20; i++) turnHeld(1)
-  assert.equal(room().leaf, CONTACTS.length - 1)
+  for (let i = 0; i < 9; i++) turnHeld(1)
+  assert.equal(room().leaf, 2)
   // What has no leaves leaves the wheel to mean stepping back.
   useRoom.setState({ held: 'thesis', leaf: 0 })
   assert.equal(turnHeld(1), false)

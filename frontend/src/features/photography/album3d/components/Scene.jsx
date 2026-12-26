@@ -21,7 +21,8 @@ import Bottle from '../../../room/components/Bottle'
 import Cards from '../../../room/components/Cards'
 import Folder from '../../../room/components/Folder'
 import Hand from '../../../room/components/Hand'
-import Medals from '../../../room/components/Medals'
+import Medal from '../../../room/components/Medal'
+import Pentax from '../../../room/components/Pentax'
 import Thesis from '../../../room/components/Thesis'
 import { deskLamp } from '../../../room/lib/bankersLamp'
 import { DESK, deskLayout, deskShot, roomShot } from '../../../room/lib/desk'
@@ -61,7 +62,7 @@ function RoomFill() {
     <>
       <ambientLight ref={fill} color="#ffd2a6" intensity={0} />
       {/* Warm off the lit ceiling above, and off the parquet below. */}
-      <hemisphereLight ref={sky} args={['#ffd8ad', '#6b4a2c', 0]} />
+      <hemisphereLight ref={sky} args={['#ffd8ad', '#86694a', 0]} />
     </>
   )
 }
@@ -118,10 +119,11 @@ export default function Scene({ shelf, album, language, pathname, host }) {
           furniture={(wood) => (
             <>
               <Desk layout={desk} wood={wood} />
-              <Bottle x={booksRight + 0.92} wood={wood} />
+              <Bottle x={booksRight + 0.74} wood={wood} />
             </>
           )} />
-        <Medals x={booksRight + 1.02} />
+        <Medal x={booksRight + 1.44} />
+        <Pentax x={booksRight + SLIDE_ROOM - 0.45} />
         <Folder place={desk.folder} language={language} />
         <Thesis place={desk.thesis} />
         <Cards place={desk.cards} language={language} />

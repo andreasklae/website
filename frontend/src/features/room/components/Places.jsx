@@ -23,7 +23,7 @@ export default function Places({ getText, shelf }) {
   const things = Object.entries(THINGS).filter(([, t]) => t.place === place)
     .map(([id, t]) => [id, t.name, () => hold(id)])
   const choices = {
-    [PLACES.ROOM]: [[PLACES.SHELF, SHELF, () => go(PLACES.SHELF)], [PLACES.DESK, DESK, () => go(PLACES.DESK)], [BROWSER, OUT, leave]],
+    [PLACES.ROOM]: [[PLACES.SHELF, SHELF, () => go(PLACES.SHELF)], [PLACES.DESK, DESK, () => go(PLACES.DESK)]],
     [PLACES.SHELF]: [
       ...shelf.map((a) => [`album-${a.id}`, a.title, () => useAlbumStore.getState().selectAlbum(a.id)]),
       ...things, [PLACES.DESK, DESK, () => go(PLACES.DESK)], ['back', STEP, back],

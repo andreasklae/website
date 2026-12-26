@@ -6,9 +6,7 @@ export const FOLDER = 'folder'
 export const CARDS = 'cards'
 export const THESIS = 'thesis'
 export const BOTTLE = 'bottle'
-export const MEDALS = ['medal-1', 'medal-2', 'medal-3']
-
-const medal = { en: 'Norwegian championship gold, gymnastics', no: 'NM-gull i turn' }
+export const MEDAL = 'medal'
 
 export const THINGS = {
   [FOLDER]: { place: 'desk', name: { en: 'My résumé', no: 'CV-en min' } },
@@ -18,5 +16,5 @@ export const THINGS = {
     place: 'shelf',
     name: { en: 'KV Sortland, where I did my military service', no: 'KV Sortland, der jeg var i førstegangstjenesten' },
   },
-  ...Object.fromEntries(MEDALS.map((id) => [id, { place: 'shelf', name: medal }])),
+  [MEDAL]: { place: 'shelf', name: { en: 'Norwegian championship gold, gymnastics', no: 'NM-gull i turn' } },
 }

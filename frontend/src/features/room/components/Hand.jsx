@@ -1,8 +1,12 @@
 import { useRef } from 'react'
+import { Mesh } from 'three'
 import { useRoom } from '../lib/store'
 import { cursor } from '../lib/pointing'
 import { hand } from '../lib/held'
 import { useMotion } from '../../photography/album3d/lib/motion'
+
+const { raycast } = Mesh.prototype
+const nothing = () => {}
 
 /**
  * What it takes to look at something in your hand: light to see it by, since
@@ -36,7 +40,10 @@ export default function Hand() {
       <pointLight ref={light} color="#ffeedb" intensity={0} decay={2} distance={7} />
       <mesh
         ref={shade} visible={false} renderOrder={5}
-        onClick={(e) => { e.stopPropagation(); if (held) useRoom.getState().back() }}
+        // Not being drawn does not stop it being clicked. Left in the way, it
+        // swallowed every click on what was behind the last place it stood.
+        raycast={held ? raycast : nothing}
+        onClick={(e) => { e.stopPropagation(); useRoom.getState().back() }}
         onPointerMove={(e) => { e.stopPropagation(); cursor(false) }}
       >
         <planeGeometry args={[14, 9]} />

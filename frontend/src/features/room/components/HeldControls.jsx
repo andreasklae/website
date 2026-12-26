@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { getAssetPath } from '../../../utils/paths'
 import { MODES, useAlbumStore } from '../../photography/album3d/lib/store'
 import { btn, primary } from '../../photography/album3d/components/Controls'
-import { CONTACTS } from '../lib/contacts'
+import { CONTACTS, cardOf } from '../lib/contacts'
 import { cv, turnHeld, actOnCard } from '../lib/held'
 import { useRoom } from '../lib/store'
 import { CARDS, FOLDER, THESIS, THINGS } from '../lib/things'
@@ -28,10 +28,10 @@ export default function HeldControls({ getText, language }) {
   }, [held])
 
   if (!held || albumOut) return null
-  const card = held === CARDS ? CONTACTS[leaf] : null
+  const card = held === CARDS ? CONTACTS[cardOf(leaf)] : null
   const count = held === CARDS ? CONTACTS.length : held === FOLDER ? cv.pages || 3 : 0
   const arrow = (by) => (
-    <button className={btn} onClick={() => turnHeld(by)} disabled={by < 0 ? leaf === 0 : leaf >= count - 1}
+    <button className={btn} onClick={() => turnHeld(by)} disabled={held !== CARDS && (by < 0 ? leaf === 0 : leaf >= count - 1)}
       aria-label={by < 0 ? getText({ en: 'Previous', no: 'Forrige' }) : getText({ en: 'Next', no: 'Neste' })}>
       {by < 0 ? '←' : '→'}
     </button>

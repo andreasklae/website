@@ -3,11 +3,15 @@ import { useEffect, useMemo } from 'react'
 import {
   DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector2,
 } from 'three'
+import { parquet } from './parquet'
 import { inRoom } from './roomLight'
 import { timber } from './timber'
 
-const COARSE = { w: 256, h: 128 }
-const FINE = { w: 2048, h: 1024 }
+/** What can be grown, how big it is at first, and how big in the end. */
+const KINDS = {
+  timber: { make: ({ w, h }) => timber(w, h), coarse: { w: 256, h: 128 }, fine: { w: 2048, h: 1024 } },
+  parquet: { make: ({ w }) => parquet(w), coarse: { w: 128, h: 128 }, fine: { w: 2048, h: 2048 } },
+}
 
 const texture = (data, { w, h }, srgb) => {
   const t = new DataTexture(data, w, h)
@@ -24,21 +28,23 @@ const texture = (data, { w, h }, srgb) => {
 const SLOTS = { map: 'colour', normalMap: 'normal', roughnessMap: 'rough' }
 
 const dress = (material, made, slot) => {
-  material[slot]?.dispose()
-  material[slot] = texture(made[SLOTS[slot]], made, slot === 'map')
+  const old = material[slot]
+  material[slot] = texture(made[SLOTS[slot]], (slot !== 'map' && made.relief) || made, slot === 'map')
+  if (old) { material[slot].repeat.copy(old.repeat); old.dispose() }
 }
 
 /**
- * The wood the bookcase and the desk are made of. A coarse piece of it is there
- * at once; the fine one is made on another thread and takes its place.
+ * A material of `kind`: 'timber', which the bookcase and the desk are made of, or
+ * 'parquet' for the floor. A coarse piece of it is there at once; the fine one
+ * is made on another thread and takes its place. `options` go to the material.
  */
-export function useTimber() {
+export function useTimber(kind = 'timber', options = {}) {
   const invalidate = useThree((s) => s.invalidate)
   const material = useMemo(() => {
     const m = inRoom(new MeshStandardMaterial({
-      vertexColors: true, roughness: 1, metalness: 0, normalScale: new Vector2(0.6, 0.6),
+      roughness: 1, metalness: 0, normalScale: new Vector2(0.6, 0.6), ...options,
     }))
-    const made = timber(COARSE.w, COARSE.h)
+    const made = KINDS[kind].make(KINDS[kind].coarse)
     for (const slot of Object.keys(SLOTS)) dress(m, made, slot)
     return m
   }, [])
@@ -61,7 +67,7 @@ export function useTimber() {
       frame = requestAnimationFrame(next)
     }
     worker.onerror = () => worker.terminate()
-    worker.postMessage(FINE)
+    worker.postMessage({ kind, ...KINDS[kind].fine })
     return () => { worker.terminate(); cancelAnimationFrame(frame) }
   }, [material, invalidate])
 

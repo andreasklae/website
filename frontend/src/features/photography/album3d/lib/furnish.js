@@ -2,11 +2,10 @@
 //
 // A bookcase with five books in it and seven bare boards is a shop display.
 // These are the rest of somebody's things: old cloth spines, a few lying flat,
-// boxes of prints, and the camera the photographs were taken with. None of it
-// can be picked up, so all of it is two meshes that are never touched again.
+// boxes of prints. None of it can be picked up, so all of it is one mesh.
 
 import {
-  BoxGeometry, CylinderGeometry, Euler, Matrix4, Quaternion, SphereGeometry, TorusGeometry, Vector3,
+  BoxGeometry, CylinderGeometry, Euler, Matrix4, Quaternion, Vector3,
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Assembly } from './assemble.js'
@@ -113,45 +112,4 @@ export function otherBooks(left, right) {
     fill(build, rnd, { left, right, floor, room: boards[i + 1] - BOARD / 2 - floor })
   }
   return build.build()
-}
-
-/**
- * A small rangefinder, on the end of the albums' shelf where the row never
- * reaches. `dull` is its leather and paint, `bright` its metal and glass.
- */
-export function camera(x) {
-  const dull = new Assembly()
-  const bright = new Assembly()
-  const place = at(x, SHELF_FLOOR_Y, CASE_FRONT_Z - 0.3, 0, 0.42, 0)
-  const put = (into, g, m, c) => { into.add(g, place.clone().multiply(m), c); g.dispose() }
-  const drum = (r, d, n = 28) => new CylinderGeometry(r, r, d, n)
-  const FACE = Math.PI / 2
-
-  const w = 0.56
-  put(dull, new RoundedBoxGeometry(w, 0.2, 0.135, 3, 0.05), at(0, 0.135, 0), '#1b1a19')
-  put(bright, new RoundedBoxGeometry(w, 0.05, 0.135, 3, 0.022), at(0, 0.026, 0), '#b9b4aa')
-  put(bright, new RoundedBoxGeometry(w, 0.075, 0.135, 3, 0.03), at(0, 0.262, 0), '#c4bfb4')
-  put(bright, new RoundedBoxGeometry(0.3, 0.05, 0.12, 3, 0.02), at(0.03, 0.31, 0), '#c4bfb4')
-  // Windows
-  for (const [wx, ww] of [[-0.075, 0.07], [0.145, 0.045], [0.04, 0.05]]) {
-    put(dull, new BoxGeometry(ww, 0.034, 0.006), at(wx, 0.305, 0.061), '#0b0d12')
-  }
-  // Lens, stepping out ring by ring to the glass.
-  put(bright, drum(0.105, 0.03), at(0.01, 0.15, 0.08, FACE), '#bcb7ac')
-  put(dull, drum(0.094, 0.06), at(0.01, 0.15, 0.115, FACE), '#181818')
-  put(bright, drum(0.087, 0.022), at(0.01, 0.15, 0.15, FACE), '#aaa69c')
-  put(dull, drum(0.079, 0.05), at(0.01, 0.15, 0.175, FACE), '#141414')
-  put(bright, new TorusGeometry(0.068, 0.006, 8, 32), at(0.01, 0.15, 0.202), '#8f8b83')
-  put(bright, new SphereGeometry(0.075, 20, 10, 0, Math.PI * 2, 0, 0.9), at(0.01, 0.15, 0.15, FACE, 0, 0, 0.98, 0.7, 0.98), '#0c1020')
-  // Dials
-  put(bright, drum(0.036, 0.03, 20), at(-0.2, 0.315, 0), '#b5b0a5')
-  put(bright, drum(0.028, 0.026, 20), at(0.215, 0.312, 0.012), '#b5b0a5')
-  put(bright, drum(0.014, 0.03, 14), at(0.155, 0.345, 0.012), '#d2cdc2')
-  // Two rolls of film beside it.
-  for (const [fx, fz, c] of [[-0.42, 0.08, '#b0872f'], [-0.47, -0.04, '#39543f']]) {
-    put(dull, drum(0.036, 0.115, 18), at(fx, 0.0585, fz), c)
-    put(bright, drum(0.038, 0.01, 18), at(fx, 0.119, fz), '#2b2a29')
-    put(bright, drum(0.012, 0.024, 10), at(fx, 0.132, fz), '#2b2a29')
-  }
-  return { dull: dull.build(), bright: bright.build() }
 }

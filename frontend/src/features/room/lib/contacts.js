@@ -12,6 +12,9 @@ export const CONTACTS = [
   { id: 'instagram', tab: 'I', title: { en: 'Instagram', no: 'Instagram' }, text: '@andreasklae', href: 'https://instagram.com/andreasklae' },
 ]
 
+/** The card at `leaf`, which counts on past the last one and round again. */
+export const cardOf = (leaf) => ((leaf % CONTACTS.length) + CONTACTS.length) % CONTACTS.length
+
 /** Copies a card, or opens it in a new tab. Resolves to true if something was copied. */
 export async function act(contact) {
   if (contact.href) {

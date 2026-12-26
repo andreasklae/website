@@ -15,14 +15,28 @@ const TAB = { w: 0.13, h: 0.075 }
 const rad = (d) => (d * Math.PI) / 180
 const smooth = (t) => t * t * (3 - 2 * t)
 
+/** The blank cards, behind and in front: the first of them, and how they go on. */
+const BEHIND = { from: -52, step: -4.2, count: 11 }
+const BEFORE = { from: 102, step: 3, count: 4 }
+
+/** How far past the one being read a card lies before it is on its way round. */
+const OVER = 1.5
+/** How many cards behind the one being read card `i` is, `at` being read, on a wheel of `n`. */
+export const behind = (i, at, n) => ((((i - at + OVER) % n) + n) % n) - OVER
+
 /**
  * How far a card leans, from standing up straight: toward you is positive. `k`
- * is how many cards it is behind the one being read, and may be in between.
+ * is how many of the wheel's `n` cards it is behind the one being read, and may
+ * be in between. It sinks in among the blank ones in front, and comes up from
+ * among those behind, so nobody sees it get from the one to the other.
  */
-export function leanOf(k) {
-  if (k >= 0) return rad(-14 - 5 * smooth(Math.min(k, 1)) - 3.6 * Math.max(0, k - 1))
-  if (k > -1) return rad(-14 + 100 * smooth(-k))
-  return rad(86 + 3.4 * (-k - 1))
+export function leanOf(k, n) {
+  if (k <= -1) return rad(86 + (BEFORE.from - 86) * Math.min(1, (-k - 1) / (OVER - 1)))
+  if (k < 0) return rad(-14 + 100 * smooth(-k))
+  const lean = (x) => -14 - 5 * smooth(Math.min(x, 1)) - 3.6 * Math.max(0, x - 1)
+  const up = n - 2
+  if (k <= up) return rad(lean(k))
+  return rad(lean(up) + (BEHIND.from - lean(up)) * Math.min(1, (k - up) / (2 - OVER)))
 }
 
 /** Puts a card in its place, as a matrix. */
@@ -77,8 +91,9 @@ export function otherCards() {
     build.add(card, cardAt(rad(lean)), `rgb(${[255, 250, 238].map((v) => Math.round(v * shade)).join(',')})`)
     card.dispose()
   }
-  for (let i = 0; i < 11; i++) put(-52 - i * 4.2, i)
-  for (let i = 0; i < 4; i++) put(102 + i * 3, i)
+  for (const { from, step, count } of [BEHIND, BEFORE]) {
+    for (let i = 0; i < count; i++) put(from + i * step, i)
+  }
   return build.build()
 }
 

@@ -75,8 +75,10 @@ export const useRoom = create((set, get) => ({
     const { phase, place, held } = get()
     if (phase === PHASES.ROOM && !held && THINGS[thing]?.place === place) set({ held: thing, leaf: 0, over: null })
   },
-  /** On to another card or page, of `count`. */
-  turn: (by, count) => set((s) => ({ leaf: Math.max(0, Math.min(count - 1, s.leaf + by)) })),
+  /** On to another page, of `count`, or to another card: those go round, and are counted on. */
+  turn: (by, count = null) => set((s) => ({
+    leaf: count === null ? s.leaf + by : Math.max(0, Math.min(count - 1, s.leaf + by)),
+  })),
   /** Called on every move of the pointer, so it only speaks up when it changes. */
   point: (over) => { if (get().over !== over) set({ over }) },
   /** One step back: what is held goes back first. From the middle of the room there is only the way out to show. */

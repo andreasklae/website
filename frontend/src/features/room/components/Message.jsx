@@ -6,7 +6,7 @@ import { THINGS } from '../lib/things'
 const SHOWN_MS = 6000
 
 /**
- * Says how to get out: for a moment on arriving, on coming close to the screen
+ * Says what to do: for a moment on arriving, on coming close to the screen
  * and whenever Esc has nowhere left to go, and for as long as the browser is
  * being pointed at. Pointing at a thing says what it is.
  */
@@ -33,7 +33,7 @@ export default function Message({ getText }) {
   if (visible) {
     last.current = thing ? thing.name : place === PLACES.SCREEN
       ? { en: 'Click the browser to go back into the website', no: 'Klikk på nettleseren for å gå tilbake til nettsiden' }
-      : { en: 'Click the browser on the computer to go back', no: 'Klikk på nettleseren på datamaskinen for å gå tilbake' }
+      : { en: 'Click the shelf or the desk. The computer takes you back to the website', no: 'Klikk på hylla eller skrivebordet. Datamaskinen tar deg tilbake til nettsiden' }
   }
   return (
     <p

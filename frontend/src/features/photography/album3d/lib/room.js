@@ -35,7 +35,7 @@ export const BOARD = 0.075
 export const BAY_HEIGHT = PAGE_HEIGHT * 1.42
 
 /** What the albums leave free on their shelf: the camera, the bottle and the medals. */
-export const SLIDE_ROOM = 2.2
+export const SLIDE_ROOM = 2.45
 
 const SPINE_Z = -PAGE_WIDTH / 2
 export const CASE_FRONT_Z = SPINE_Z + 0.16

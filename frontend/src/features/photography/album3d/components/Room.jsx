@@ -3,7 +3,7 @@ import {
   BoxGeometry, DataTexture, MeshStandardMaterial, SRGBColorSpace, Vector2,
 } from 'three'
 import {
-  normalFromCanvas, paintHerringbone, paintPlaster, roughnessFromCanvas, seedFrom,
+  normalFromCanvas, paintPlaster, roughnessFromCanvas, seedFrom,
 } from '../lib/material'
 import {
   CASE_BACK_Z, CEILING_HEIGHT, CEILING_Y, FLOOR_Y, METRE, ROOM_DEPTH, SHELF_FLOOR_Y,
@@ -131,7 +131,7 @@ export default function Room({ booksLeft, booksRight, furniture }) {
   // Sizes are kept as small as each surface can stand: deriving relief means
   // walking every pixel of every map in JS, and that is paid on the main
   // thread while the page is coming up.
-  const oak = useTimber()
+  const oak = useTimber('timber', { vertexColors: true })
   const wall = useSurface({
     seed: 'wall', colour: '#6d6455', repeat: [6, 3], paint: paintPlaster,
     relief: 1.1, roughness: [0.8, 0.99], size: [512, 512],
@@ -145,12 +145,11 @@ export default function Room({ booksLeft, booksRight, furniture }) {
     return m
   }, [wall])
   const paint = useMemo(() => inRoom(new MeshStandardMaterial({ color: '#8d8371', roughness: 0.55 })), [])
-  // Varnished parquet, so the lamp finds it. The tile is square because the
-  // pattern only wraps when both its periods divide the canvas exactly.
-  const floor = useSurface({
-    seed: 'floor', colour: '#7a5330', repeat: [ROOM_W / PARQUET_TILE, ROOM_DEPTH / PARQUET_TILE],
-    paint: paintHerringbone, relief: 1.3, roughness: [0.26, 0.55], size: [1024, 1024],
-  })
+  // Pale and oiled, so that it takes the light without shining it back.
+  const floor = useTimber('parquet')
+  for (const map of [floor.map, floor.normalMap, floor.roughnessMap]) {
+    map.repeat.set(ROOM_W / PARQUET_TILE, ROOM_DEPTH / PARQUET_TILE)
+  }
 
   const joinery = useMemo(() => bookcase(interiorLeft, interiorRight), [interiorLeft, interiorRight])
   const boards = useMemo(() => skirting(midX, ROOM_W), [midX, ROOM_W])

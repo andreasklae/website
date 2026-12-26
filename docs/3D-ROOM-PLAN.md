@@ -1,6 +1,6 @@
 # The room: a 3D version of the whole website
 
-**Status: approved 2026-12-26. All six steps are built. Andreas reviews the whole of it next.**
+**Status: approved 2026-12-26. All six steps are built. Andreas's first round of review is in §8; the shelf is next.**
 Builds on the album room described in [3D-ALBUM-ROADMAP.md](3D-ALBUM-ROADMAP.md),
 whose §6 holds the lighting and performance rules that still apply.
 
@@ -23,16 +23,19 @@ bookshelf. Clicking that browser goes back into it.
 | Top bar in the room | None |
 | Moving about | Point, click, step back. See §3 |
 | Lamps | One at a time, lit by where you are. Cords cannot be pulled |
-| Way out | A brief message says to click the browser on the computer. No button |
+| Way out | The browser on the computer, close up. A brief message says so. No button |
+| From the middle of the room | Two things to click, the shelf and the desk, and pointing at either makes its lamp glow |
 | Browser window | Same proportions as the visitor's viewport, so the change is one smooth move |
 | Computer | A beige monitor on a swivel foot, after his photo, with a separate full keyboard and a screen effect. What it shows beyond the browser is decided later |
 | Desk lamp | Green glass banker's lamp in polished brass, after the photo. On the right of the desk, its light spread wide rather than bright |
 | Wood | Desk and bookcase share one better, slightly worn wood |
 | On the desk | Résumé folder, Rolodex, thesis |
-| Rolodex | One card each: email (copy button), phone, GitHub, LinkedIn, Instagram. Links open a new tab |
+| Rolodex | One card each: email (copy button), phone, GitHub, LinkedIn, Instagram. Links open a new tab. It goes round and round |
 | Thesis | Only the front cover for now. Made so pages can be turned later |
 | Ship in a bottle | KV Sortland, simplified. A click picks it up, the mouse turns it |
-| Medals | Three, on the shelf |
+| Medal | One, on the shelf |
+| Camera | A Pentax KX, after his photographs |
+| Floor | Light wood |
 | Anything else | No |
 
 ## 3. Where you can be
@@ -94,9 +97,10 @@ Sources: [KV Sortland 2010](https://commons.wikimedia.org/wiki/File:KV_Sortland_
 [Global Military](https://www.globalmilitary.net/ships/barentshav) says 92 x 16).
 Used to look at, not shipped with the site.
 
-**The medals.** Gold, a red ribbon with a white, blue and white stripe down the
+**The medal.** Gold, a red ribbon with a white, blue and white stripe down the
 middle, a slotted bar, raised "NORGESMESTER" along the top, laurel on both sides, and
-the federation's plate with "N.G.T.F.". The line along the bottom edge is left out:
+the federation's plate, whose mark is traced from the logo on
+[gymogturn.no](https://gymogturn.no/assets/logo-ngtf.png), read 2026-12-26. The line along the bottom edge is left out:
 it cannot be read in the photo.
 
 **The thesis cover** is the thesis's own front page, marked as a draft, as read
@@ -172,7 +176,8 @@ for visitors on phones.
 - From the shelf you can click the desk and the other way round, without stepping back.
 - In the room view, clicking the browser goes straight back to the website, as the
   message says. Anywhere else on the desk walks there. At the desk, the same click
-  comes closer, and the next one leaves. Chosen, open to objection.
+  comes closer, and the next one leaves. *(Changed 2026-12-26 by Andreas: from the middle
+  of the room the computer is part of the desk, and a click on it walks there.)*
 - The green lamp was modelled now rather than in step 3, because its light depends on
   its shape. Its shade casts no shadow: where it cuts the light is calculated. Its stem
   and chain cast none either, since that close to the bulb they only speckled.
@@ -186,8 +191,8 @@ for visitors on phones.
 - The desk grew to 165 x 80 cm to fit it all: folder and thesis to the left, monitor in
   the middle, cards and lamp to the right. The lamp stands level with the monitor's face,
   so that its light gets past to the papers. A test keeps things from overlapping.
-- The bookcase is 20 cm wider, for the bottle and the medals beside the albums. That is
-  the best lit shelf.
+- The bookcase is 24 cm wider, for the bottle, the medal and the camera beside the albums.
+  That is the best lit shelf.
 - The lamp's spread: it is 5 cm taller, cuts off wider, and its light falls off with
   distance to the power 1.35 rather than 2, standing in for what the pale lining and the
   desk pass on. Brightness under it is as before.
@@ -206,3 +211,22 @@ for visitors on phones.
   (replaced by `lib/solids.js`), and the wallpaper's material being built as it arrived,
   which stopped the room for 0.4 s on the way in.
 - Not tested: Safari, Firefox, Windows, a screen reader.
+
+**First review, 2026-12-26.**
+
+- The shelf could not be clicked, and after putting something back nothing near it could.
+  One cause: the shade behind a held thing (`Hand.jsx`) is invisible the rest of the time,
+  but three.js still tests invisible meshes for clicks. It now only takes them while
+  something is held. The tests in `scripts/room` do not cover clicks; they were tried in
+  the browser with the mouse.
+- The cards go round: `leaf` counts on past the last card, and `behind()` in
+  `lib/cardIndex.js` gives each its place. A card changes from the front pile to the back
+  one while it is hidden among the blank ones.
+- The camera is a Pentax KX at its real size (`lib/pentax.js`, in millimetres). It cannot
+  be picked up. The serial numbers in the photographs were left out.
+- The floor is pale oak herringbone (`album3d/lib/parquet.js`), every block sawn from the
+  same grown wood as the furniture, in lighter colours. Its fine version is made in the worker.
+- Speed: compared with the version before by letting the two take turns over the same 14
+  seconds, 50.7 against 52.4 ms a frame (median) and 15.3 against 16.7 (best tenth): no
+  slower. The Mac was busy with other things, so the numbers themselves say little. Compare
+  versions this way: measured one after the other, the same scene gave anything from 11 to 54 ms.

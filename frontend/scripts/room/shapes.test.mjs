@@ -1,14 +1,17 @@
 // node --test frontend/scripts/room/shapes.test.mjs
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { parquet } from '../../src/features/photography/album3d/lib/parquet.js'
 import { timber } from '../../src/features/photography/album3d/lib/timber.js'
 import { REST, cradle, glassGeometry, inside, sea } from '../../src/features/room/lib/bottle.js'
-import { cardGeometry, leanOf } from '../../src/features/room/lib/cardIndex.js'
+import { behind, cardGeometry, leanOf } from '../../src/features/room/lib/cardIndex.js'
+import { CONTACTS, cardOf } from '../../src/features/room/lib/contacts.js'
 import { DESK, deskLayout } from '../../src/features/room/lib/desk.js'
 import { BLOCK, KEYS } from '../../src/features/room/lib/keys.js'
 import { desk, keyboard, monitor, stand } from '../../src/features/room/lib/machine.js'
 import { medalBody, medalFace, ribbon } from '../../src/features/room/lib/medal.js'
 import { SHEET } from '../../src/features/room/lib/paper.js'
+import { pentax } from '../../src/features/room/lib/pentax.js'
 import { LENGTH, ship } from '../../src/features/room/lib/ship.js'
 
 const box = (g) => { g.computeBoundingBox(); return g.boundingBox }
@@ -92,16 +95,49 @@ test('there is a full set of keys, none on top of another', () => {
   }
 })
 
-test('a card falls forward all the way, and never through the one before it', () => {
+test('a card falls forward all the way, and comes round again from behind', () => {
+  const n = CONTACTS.length
   let last = Infinity
-  for (let k = -4; k <= 5; k += 0.1) {
-    const lean = leanOf(k)
-    assert.ok(lean < last, `at ${k.toFixed(1)}`)
+  for (let k = -1.5; k < n - 1.5; k += 0.05) {
+    const lean = leanOf(k, n)
+    assert.ok(lean <= last, `at ${k.toFixed(2)}`)
     last = lean
+  }
+  // Wherever the wheel stands, one card is being read and each has its own place.
+  for (let at = -7; at <= 12; at++) {
+    const places = CONTACTS.map((_, i) => Math.round(behind(i, at, n))).sort((a, b) => a - b)
+    assert.deepEqual(places, CONTACTS.map((_, i) => i - 1), `at ${at}`)
+    assert.equal(behind(cardOf(at), at, n), 0)
   }
   assert.equal(cardGeometry(0).attributes.position.count, 24)
   assert.ok(medalFace().attributes.uv.array.every((v) => v > -0.01 && v < 1.01))
   assert.ok(box(ribbon()).max.y > 0.8)
+})
+
+test('the camera is the size of a real one, and stands on its foot', () => {
+  const made = pentax()
+  const parts = Object.values(made)
+  for (const [name, g] of Object.entries(made)) {
+    assert.ok(g.attributes.position.array.every(Number.isFinite))
+    sound(g, name)
+  }
+  const all = parts.map(box).reduce((a, b) => a.union(b))
+  assert.ok(Math.abs(all.min.y) < 0.01)
+  assert.ok(all.max.y > 88 && all.max.y < 97, `${all.max.y} mm tall`)
+  assert.ok(all.max.x - all.min.x < 162)
+})
+
+test('the floor has no bare spots, and wraps', () => {
+  const w = 128
+  const { colour } = parquet(w)
+  for (let i = 3; i < colour.length; i += 4) assert.equal(colour[i], 255)
+  const step = (x0, x1) => {
+    let d = 0
+    for (let y = 0; y < w; y++) d += Math.abs(colour[(y * w + x0) * 4] - colour[(y * w + x1) * 4])
+    return d / w
+  }
+  const inner = Array.from({ length: w - 1 }, (_, i) => step(i, i + 1))
+  assert.ok(step(w - 1, 0) <= Math.max(...inner) * 1.1)
 })
 
 test('the wood wraps, and is the same wood every time', () => {
