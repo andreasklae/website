@@ -82,7 +82,8 @@ The brief left gaps; these are the calls being made. Flagged so they are easy to
   padding so every spread is complete, cover/back-cover pages.
 
 ### Phase 3 — Scene shell & performance floor
-- R3F `<Canvas>` mounted at `/photography`, DPR-clamped, `MeshBasicMaterial` everywhere.
+- R3F `<Canvas>` mounted at `/photography`, DPR-clamped. *(Corrected 2026-12-26: this said
+  `MeshBasicMaterial` everywhere. The room is lit now, see §6.)*
 - Camera rig with named states (`shelf → cover → open → zoom`) driven by `maath` damping.
 - Texture manager: only current spread ±1 resident; explicit `.dispose()` on eviction.
 - A stats overlay behind a `?debug` flag, removed before merge.
@@ -96,7 +97,8 @@ The brief left gaps; these are the calls being made. Flagged so they are easy to
   handwritten title. ~1.2 s hold, then open.
 
 ### Phase 6 — Pages & turning
-- Port the wass08 bone/skin page. Composite each page's slots into one canvas texture
+- *(Corrected 2026-12-26: this said to port the wass08 bone/skin page. Leaves bend in
+  the vertex shader instead, see §6.)* Composite each page's slots into one canvas texture
   per page face (photo borders, postcards, memos drawn in) — one texture per face keeps
   draw calls flat.
 
@@ -130,10 +132,10 @@ The brief left gaps; these are the calls being made. Flagged so they are easy to
 - [x] Phase 2 — Layout compiler *(5 tests, 100% image coverage verified)*
 - [x] Phase 3 — Scene shell & perf floor *(fit-solving camera rig, texture residency, lazy 3D chunk)*
 - [x] Phase 4 — Shelf & spines *(cloth boards, brass label holders, two-line handwritten titles)*
-- [x] Phase 5 — Cover reveal *(built; motion unverified — see note)*
+- [x] Phase 5 — Cover reveal *(motion checked in a live browser 2026-12-26)*
 - [x] Phase 6 — Pages & turning *(bent in the vertex shader since the second pass, see §6)*
-- [~] Phase 7 — Interactions *(hover-zoom, stack sifting, nav wired; needs a live browser to confirm feel)*
-- [~] Phase 8 — Polish & integration *(code-split, WebGL fallback, reduced motion done; mobile pass outstanding)*
+- [~] Phase 7 — Interactions *(hover-zoom, stack sifting, nav wired; checked in a live desktop browser 2026-12-26; touch is not)*
+- [~] Phase 8 — Polish & integration *(code-split, WebGL fallback, reduced motion done; checked at phone size only, never on a real phone)*
 
 ---
 

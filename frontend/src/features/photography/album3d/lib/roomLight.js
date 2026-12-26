@@ -35,8 +35,12 @@ export const roomUniforms = {
   uCaseX: { value: new Vector2(-1, 1) },
 }
 
+// The same number under a second name: the pages declare theirs themselves.
+roomUniforms.uLampLit = roomUniforms.uLamp
+
 const POINT_SHADOW = /* glsl */ `
   uniform vec3 uLampAxis;
+  uniform float uLampLit;
 
   float roomNoise( vec2 p ) {
     return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) );
@@ -56,6 +60,9 @@ const POINT_SHADOW = /* glsl */ `
   // Percentage-closer soft shadows. shadowRadius is the size of the bulb, in
   // scene units, and the penumbra follows from it: nothing is tuned per object.
   float getPointShadow( samplerCube shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord, float shadowCameraNear, float shadowCameraFar ) {
+    // A lamp that is out throws no shadow, and looking for one is most of what
+    // a pixel costs.
+    if ( uLampLit <= 0.0 ) return 1.0;
     vec3 toFrag = shadowCoord.xyz;
     float dist = length( toFrag );
     vec3 dir = toFrag / dist;

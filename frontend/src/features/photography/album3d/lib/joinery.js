@@ -17,7 +17,7 @@ const TILE = [5.2, 2.6]
  * Lays the wood on by the size of the board rather than stretching one picture
  * over every face, with the grain along `along` ('x' or 'y').
  */
-const grain = (along, offset) => (g) => {
+export const grain = (along, offset) => (g) => {
   const p = g.attributes.position
   const n = g.attributes.normal
   const uv = g.attributes.uv

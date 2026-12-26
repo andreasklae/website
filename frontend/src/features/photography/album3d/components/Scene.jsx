@@ -1,4 +1,4 @@
-import { Suspense, useRef } from 'react'
+import { Suspense, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { lampLevel } from '../lib/lampLevel'
 import Moonlight from './Moonlight'
@@ -11,6 +11,11 @@ import Lamp from './Lamp'
 import CameraRig from './CameraRig'
 import { useAlbumStore } from '../lib/store'
 import { lampX } from '../lib/lampPose'
+import Computer from '../../../room/components/Computer'
+import Desk from '../../../room/components/Desk'
+import Ready from '../../../room/components/Ready'
+import ShelfZone from '../../../room/components/ShelfZone'
+import { deskLayout, roomShot } from '../../../room/lib/desk'
 import DevStill from './DevStill'
 
 /**
@@ -48,7 +53,7 @@ function RoomFill() {
   )
 }
 
-export default function Scene({ shelf, album, language }) {
+export default function Scene({ shelf, album, language, pathname, host }) {
   const layout = useShelfLayout(shelf)
   const booksLeft = layout.length ? layout[0].x - layout[0].thickness / 2 : -0.5
   const booksRight = layout.length
@@ -61,16 +66,19 @@ export default function Scene({ shelf, album, language }) {
   const hoveredId = useAlbumStore((s) => s.hoveredAlbum)
   const slot = layout.find((a) => a.id === activeId)
 
+  const desk = useMemo(() => deskLayout(booksRight), [booksRight])
+  const shot = useMemo(() => roomShot(booksLeft, booksRight), [booksLeft, booksRight])
+
   return (
     <>
-      <CameraRig shelfWidth={shelfWidth} />
+      <CameraRig shelfWidth={shelfWidth} room={shot} screen={desk.screen} host={host} />
       {new URLSearchParams(location.search).has('still') && <DevStill />}
 
       <Resolution />
 
-      {/* Enough of the night to find the lamp's cord by, and no more. */}
-      <ambientLight intensity={0.16} color="#7f95b8" />
-      <hemisphereLight args={['#8ea3c0', '#2c2a2e', 0.2]} />
+      {/* Enough of the night to find your way by, and no more. */}
+      <ambientLight intensity={0.3} color="#7f95b8" />
+      <hemisphereLight args={['#8ea3c0', '#2c2a2e', 0.42]} />
       <Moonlight />
       <RoomFill />
       {/* Clear of the case's right-hand upright, so it hangs beside the
@@ -79,7 +87,11 @@ export default function Scene({ shelf, album, language }) {
 
       <Suspense fallback={null}>
         <WarmUp />
-        <Room booksLeft={booksLeft} booksRight={booksRight} />
+        <Room booksLeft={booksLeft} booksRight={booksRight}
+          furniture={(wood) => <Desk layout={desk} wood={wood} />} />
+        <Computer layout={desk} pathname={pathname} />
+        <ShelfZone left={booksLeft} right={booksRight + SLIDE_ROOM} />
+        <Ready when={shelf.length > 0} />
         <Furnishing left={booksLeft - 0.02} right={booksRight + SLIDE_ROOM} />
         {/*
           The row does not move. Sliding the shelf to bring an album to the

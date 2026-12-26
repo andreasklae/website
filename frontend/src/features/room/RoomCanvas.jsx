@@ -1,32 +1,35 @@
 import { Canvas } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ACESFilmicToneMapping, BasicShadowMap, Color } from 'three'
-import Scene from './components/Scene'
-import Controls from './components/Controls'
-import PhotoOverlay from './components/PhotoOverlay'
-import { useAlbumData } from './lib/useAlbumData'
-import { ensureFonts } from './lib/fonts'
-import { MODES, useAlbumStore } from './lib/store'
-import { lampLevel } from './lib/lampLevel'
-import { motion } from './lib/motion'
+import Scene from '../photography/album3d/components/Scene'
+import Controls from '../photography/album3d/components/Controls'
+import PhotoOverlay from '../photography/album3d/components/PhotoOverlay'
+import { useAlbumData } from '../photography/album3d/lib/useAlbumData'
+import { ensureFonts } from '../photography/album3d/lib/fonts'
+import { MODES, useAlbumStore } from '../photography/album3d/lib/store'
+import { lampLevel } from '../photography/album3d/lib/lampLevel'
+import { motion } from '../photography/album3d/lib/motion'
+import Message from './components/Message'
+import { resize } from './lib/stage'
+import { PHASES, PLACES, useRoom } from './lib/store'
 
-export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en, onHolding }) {
+/**
+ * The room, over the whole window. It lies on top of the website, which shows
+ * through the computer's screen: see lib/screen.js.
+ */
+export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
+  const { pathname } = useLocation()
+  const host = useRef()
+  const redraw = useRef()
+  const phase = useRoom((s) => s.phase)
+  const place = useRoom((s) => s.place)
+  const inRoom = phase === PHASES.ROOM
   const { shelf, album } = useAlbumData()
   const mode = useAlbumStore((s) => s.mode)
   const setNarrow = useAlbumStore((s) => s.setNarrow)
-  const holding = mode !== MODES.SHELF
-
-  useEffect(() => { onHolding?.(holding) }, [holding, onHolding])
 
   useEffect(() => { ensureFonts() }, [])
-
-  // Frosted glass over a moving picture has to be frosted again every frame,
-  // and the site's buttons are eighteen panes of it: enough on its own to miss
-  // every other frame. Over this one page they are tinted instead (index.css).
-  useEffect(() => {
-    document.documentElement.classList.add('over-scene')
-    return () => document.documentElement.classList.remove('over-scene')
-  }, [])
 
   // A two-page spread is unreadable below roughly a tablet, so the scene
   // switches to framing one page at a time. Driven by the canvas box rather
@@ -45,7 +48,16 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en,
   // Reset the scene when leaving the page so no textures outlive the route.
   useEffect(() => () => useAlbumStore.getState().close(), [])
 
-  // Hand the WebGL context back when the route is left. A browser allows only
+  useEffect(() => {
+    const onResize = () => { resize(); redraw.current?.() }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  // An album left out is put back before anything else can be.
+  useEffect(() => { if (place !== PLACES.SHELF) useAlbumStore.getState().close() }, [place])
+
+  // Hand the WebGL context back when the room is let go. A browser allows only
   // a handful at a time, and one left alive per visit eventually exhausts them
   // — after which nothing on the page can get a context at all and the whole
   // scene silently falls back to the flat page.
@@ -58,17 +70,23 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en,
   }, [])
 
   return (
-    <div className="absolute inset-0 touch-pan-y">
+    <div
+      ref={host}
+      className="fixed inset-0 z-[3000] touch-none"
+      // Shown by the camera, in the frame where it first matches the page.
+      style={{ opacity: 0, pointerEvents: inRoom ? 'auto' : 'none', visibility: phase === PHASES.FLAT ? 'hidden' : 'visible' }}
+    >
       <Canvas
         // Drawn when something moves, and not otherwise: see lib/motion.js.
         frameloop="demand"
         dpr={[1, 1.5]}
         shadows={{ type: BasicShadowMap, autoUpdate: false }}
-        gl={{ antialias: true, powerPreference: 'high-performance', alpha: false, stencil: false }}
+        gl={{ antialias: true, powerPreference: 'high-performance', alpha: true, stencil: false }}
         camera={{ fov: 30, position: [0, 0.10, 3.35], near: 0.1, far: 40 }}
         key={attempt}
-        onCreated={({ gl, scene, camera }) => {
+        onCreated={({ gl, scene, camera, invalidate }) => {
           renderer.current = gl
+          redraw.current = invalidate
 
           // A lost context is the one failure here that looks like nothing at
           // all: three carries on, draws nothing, and reports no error, so the
@@ -85,7 +103,7 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en,
           if (import.meta.env?.DEV) {
             // Somewhere to look from the console when the scene is not
             // showing what it should.
-            window.__album = { gl, scene, camera, lampLevel, motion, store: useAlbumStore }
+            window.__album = { gl, scene, camera, lampLevel, motion, store: useAlbumStore, room: useRoom }
           }
           gl.toneMapping = ACESFilmicToneMapping
           gl.toneMappingExposure = 1.15
@@ -93,27 +111,20 @@ export default function AlbumPortfolio({ language = 'en', getText = (t) => t.en,
           scene.background = new Color('#0b0a09')
         }}
       >
-        <Scene shelf={shelf} album={album} language={language} />
+        <Scene shelf={shelf} album={album} language={language} pathname={pathname} host={host} />
       </Canvas>
 
       {/* The edges of the room fall away. Laid over the canvas rather than
           drawn in it, and gone when there are photographs to look at. */}
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${mode === MODES.SHELF ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${inRoom && mode === MODES.SHELF ? 'opacity-100' : 'opacity-0'}`}
         style={{ background: 'radial-gradient(120% 95% at 56% 54%, transparent 48%, rgba(6,4,3,0.62) 100%)' }}
       />
 
-      <Controls getText={getText} />
+      {inRoom && <Controls getText={getText} />}
       <PhotoOverlay getText={getText} />
-
-      {shelf.length === 0 && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <p className="text-sm italic tracking-wide text-black/40">
-            {getText({ en: 'Opening the shelf…', no: 'Åpner hyllen…' })}
-          </p>
-        </div>
-      )}
+      <Message getText={getText} />
 
       {mode !== MODES.SHELF && !album && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">

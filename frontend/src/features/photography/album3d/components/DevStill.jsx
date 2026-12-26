@@ -9,12 +9,10 @@
 // one frame that does render is drawn before Suspense has resolved, so the
 // room is not even in it.
 //
-// It also switches the lamp on immediately, since the scene is otherwise dark
-// for the first couple of seconds. Delete this file if it stops being useful;
+// Delete this file if it stops being useful;
 // nothing but the query flag refers to it.
 import { useThree } from '@react-three/fiber'
 import { useEffect } from 'react'
-import { useAlbumStore } from '../lib/store'
 
 export default function Still() {
   const advance = useThree((s) => s.advance)
@@ -22,7 +20,6 @@ export default function Still() {
 
   useEffect(() => {
     setFrameloop('never')
-    useAlbumStore.getState().setLamp(true)
     let t = performance.now()
     const id = setInterval(() => { t += 33; advance(t) }, 16)
     return () => { clearInterval(id); setFrameloop('demand') }

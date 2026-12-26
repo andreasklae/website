@@ -3,11 +3,13 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { useLanguage } from './contexts/LanguageContext'
 import LandingPage from './pages/LandingPage'
 import SoftwarePage from './features/software/SoftwarePage'
-import PhotographyPage from './features/photography/PhotographyPage'
+import PhotographyPage from './pages/PhotographyPage'
 import PhotoStory from './features/photography/PhotoStory'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import PageTransition from './components/PageTransition'
+import Stage from './features/room/Stage'
+import RoomHost from './features/room/RoomHost'
 
 function MainContent({ location }) {
   const currentLocation = location || useLocation()
@@ -33,15 +35,20 @@ function App() {
   }, [isDarkMode])
 
   return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-800 ${isDarkMode ? 'bg-ide-bg' : 'bg-transparent'}`}>
-      {!isStoryPage && <Navbar />}
+    <>
+    <Stage
+      className={`min-h-screen flex flex-col transition-colors duration-800 ${isDarkMode ? 'bg-ide-bg' : 'bg-transparent'}`}
+      bar={!isStoryPage && <Navbar />}
+    >
       <main className="flex-1">
         <PageTransition>
           <MainContent />
         </PageTransition>
       </main>
       <Footer />
-    </div>
+    </Stage>
+    <RoomHost />
+    </>
   )
 }
 

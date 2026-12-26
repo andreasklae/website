@@ -1,13 +1,26 @@
 import { useThree } from '@react-three/fiber'
 import { easing } from 'maath'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { MathUtils, Vector3 } from 'three'
 import { MODES, SIDES, useAlbumStore } from '../lib/store'
 import { LEAN_DISTANCE, anchoredTarget } from '../lib/focus'
-import { fitDistance, shelfDistance, shelfShot } from '../lib/shelfView'
+import { MAX_DISTANCE, ZOOM, fitDistance, shelfDistance, shelfShot } from '../lib/shelfView'
 import { PAGE_HEIGHT, PAGE_WIDTH } from '../lib/dimensions'
 import { useMotion } from '../lib/motion'
 import { TURNED_X } from './AlbumBook'
+import { lampLevel } from '../lib/lampLevel'
+import { between, facingPose, pageMatrix, screenMatrix, toCss, windowRect } from '../../../room/lib/screen'
+import stage, { pageAspect, place as placePage } from '../../../room/lib/stage'
+import { PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
+import { travel } from '../../../room/lib/travel'
+
+/** Seconds from the page to the room, and back into it. */
+const PULL_BACK = 3
+const GO_IN = 2.2
+/** Slow to start, slow to stop. */
+const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
+/** The lamps go out before you leave. This much light is out. */
+const DARK = 0.04
 
 // One place decides where the camera is. Each mode names the box it has to
 // frame; the distance is then solved from the live canvas aspect, so nothing
@@ -78,10 +91,11 @@ function leanDistance(shot, focus, fov, aspect) {
   return resting + (closeUp - resting) * LEAN_DISTANCE
 }
 
-/** How far the shelf drifts with the pointer, as a share of what is on screen. */
+/** How far the view drifts with the pointer: at the shelf, and across the room. */
 const SHELF_PARALLAX = { x: 0.3, y: 0.12 }
+const ROOM_PARALLAX = { x: 0.55, y: 0.22 }
 
-export default function CameraRig({ shelfWidth = 1.4 }) {
+export default function CameraRig({ shelfWidth = 1.4, room, screen, host }) {
   const mode = useAlbumStore((s) => s.mode)
   const narrow = useAlbumStore((s) => s.narrow)
   const side = useAlbumStore((s) => s.side)
@@ -91,7 +105,10 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
   const activeX = useAlbumStore((s) => s.activeX)
   const hoveredX = useAlbumStore((s) => s.hoveredX)
   const shelfZoom = useAlbumStore((s) => s.shelfZoom)
+  const phase = useRoom((s) => s.phase)
+  const place = useRoom((s) => s.place)
   const { camera, gl, size, pointer, invalidate } = useThree()
+  const trip = useRef({ t: 0, from: null, pose: { position: new Vector3(), look: new Vector3() } }).current
   const current = useRef(new Vector3(0, 0, 0))
   // Kept across frames so the lean eases from the resting distance.
   const dist = useRef({ value: 4 }).current
@@ -101,9 +118,12 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
   useEffect(() => {
     const el = gl.domElement
     const onWheel = (e) => {
-      if (useAlbumStore.getState().mode !== MODES.SHELF) return
       e.preventDefault()
-      useAlbumStore.getState().zoomShelfBy(Math.exp(-e.deltaY * 0.0016))
+      const { mode: now, shelfZoom: zoom, zoomShelfBy } = useAlbumStore.getState()
+      if (now !== MODES.SHELF || useRoom.getState().place !== PLACES.SHELF) return
+      // As far back as the shelf goes, further back is the room.
+      if (e.deltaY > 0 && zoom <= ZOOM.min * 1.02) useRoom.getState().back()
+      else zoomShelfBy(Math.exp(-e.deltaY * 0.0016))
     }
 
     let pinch = null
@@ -137,19 +157,92 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
     const el = gl.domElement
     const onMove = () => { if (useAlbumStore.getState().mode === MODES.SHELF) invalidate() }
     el.addEventListener('pointermove', onMove, { passive: true })
-    const unsubscribe = useAlbumStore.subscribe(() => invalidate())
-    return () => { el.removeEventListener('pointermove', onMove); unsubscribe() }
+    const unsubscribe = [useAlbumStore, useRoom].map((s) => s.subscribe(() => invalidate()))
+    return () => { el.removeEventListener('pointermove', onMove); unsubscribe.forEach((f) => f()) }
   }, [gl, invalidate])
 
+  // Each visit to the shelf starts from the same place.
+  useEffect(() => { if (place === PLACES.SHELF) useAlbumStore.getState().resetShelfZoom() }, [place])
+
+  const glass = useMemo(() => screenMatrix(screen), [screen])
+
+  /** Where you stand in the middle of the room, looking at the whole of it. */
+  const roomPose = (aspect) => {
+    const distance = Math.min(MAX_DISTANCE, fitDistance(camera.fov, aspect, room.box, room.pad))
+    const dx = pointer.x * ROOM_PARALLAX.x
+    const dy = pointer.y * ROOM_PARALLAX.y
+    const [x, y, z] = room.target
+    return {
+      position: [x + dx, room.height + dy, distance],
+      look: [x + dx * 0.35, y + dy * 0.35, z],
+    }
+  }
+
+  /** The page, laid on the glass for wherever the camera now is. */
+  const showPage = (moving) => {
+    camera.updateMatrixWorld()
+    const a = pageMatrix(camera, glass, windowRect(pageAspect()), size, stage)
+    placePage(a && toCss(a), moving)
+  }
+
+  /** The move between the page and the room, either way. */
+  const travelling = (delta, aspect) => {
+    const near = facingPose(glass, windowRect(pageAspect()), camera.fov, (size.width - stage.width) / stage.height)
+    const entering = phase === PHASES.ENTERING
+    if (!trip.from) {
+      // From wherever you were standing, which need not be the middle of the room.
+      const far = roomPose(aspect)
+      trip.from = entering
+        ? { position: new Vector3(...far.position), look: new Vector3(...far.look) }
+        : { position: camera.position.clone(), look: current.current.clone() }
+      trip.t = 0
+    } else {
+      trip.t = Math.min(1, trip.t + delta / (entering ? PULL_BACK : GO_IN))
+    }
+    travel.s = entering ? ease(trip.t) : 1 - ease(trip.t)
+    const { position, look } = between(near, trip.from, travel.s, trip.pose)
+    camera.position.copy(position)
+    current.current.copy(look)
+    camera.lookAt(look)
+    if (trip.t < 1) return true
+    trip.from = null
+    // After this frame has been drawn, not during it.
+    queueMicrotask(() => (entering ? useRoom.getState().arrived() : useRoom.getState().left()))
+    return true
+  }
+
   useMotion((delta) => {
+    const aspect = size.width / Math.max(size.height, 1)
+    const going = phase === PHASES.ENTERING || (phase === PHASES.LEAVING && lampLevel.value < DARK)
+    // The canvas appears in the frame where it first agrees with the page, and
+    // goes in the one where it has become it again.
+    if (host.current) host.current.style.opacity = pinned(phase) ? 1 : 0
+    const moving = going ? travelling(delta, aspect) : standing(delta, aspect) || phase === PHASES.LEAVING
+    if (pinned(phase)) showPage(moving)
+    return moving
+  })
+
+  /** Easing toward wherever this place, and what you are doing there, puts you. */
+  const standing = (delta, aspect) => {
     let moving = false
+    if (place === PLACES.ROOM) {
+      const { position, look } = roomPose(aspect)
+      if (phase === PHASES.WAITING) {
+        // Nobody is watching: be there already.
+        camera.position.set(...position)
+        current.current.set(...look)
+      }
+      moving = easing.damp3(camera.position, position, 0.55, delta)
+      moving = easing.damp3(current.current, look, 0.55, delta) || moving
+      camera.lookAt(current.current)
+      return moving
+    }
     // 1 while the album is still shut, 0 once it is open. There is no shut-at-
     // the-back case any more: reading stops at the last spread, so the album
     // never closes against its own back board — and treating the last spread
     // as "shut" put the camera on the left-hand page instead of the middle.
     const closedSide = page === 0 ? 1 : 0
     const shot = shotFor(mode, { narrow, side, shelfWidth, closedSide, planeZ, activeX, hoveredX })
-    const aspect = size.width / Math.max(size.height, 1)
     const leaning = focus && (mode === MODES.OPEN || mode === MODES.ZOOM)
 
     if (leaning) {
@@ -198,7 +291,7 @@ export default function CameraRig({ shelfWidth = 1.4 }) {
     lookTarget.copy(current.current)
     camera.lookAt(lookTarget)
     return moving
-  })
+  }
 
   return null
 }

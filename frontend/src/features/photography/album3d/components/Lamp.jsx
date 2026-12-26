@@ -1,8 +1,9 @@
 import { useThree } from '@react-three/fiber'
 import { easing } from 'maath'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { AdditiveBlending, BackSide, Color, FrontSide } from 'three'
 import { MODES, useAlbumStore } from '../lib/store'
+import { PHASES, PLACES, useRoom } from '../../../room/lib/store'
 import { lampLevel } from '../lib/lampLevel'
 import { CORD_LEN, LAMP_Y, LAMP_Z, SHADE_RADIUS } from '../lib/lampPose'
 import { useMotion } from '../lib/motion'
@@ -10,8 +11,6 @@ import { CEILING_Y } from '../lib/room'
 import { roomUniforms } from '../lib/roomLight'
 import { bowlTexture, glowTexture, shineOf } from '../lib/shine'
 
-/** Seconds of darkness before the lamp is switched on. */
-const SWITCH_ON_AT = 2.2
 /** How long the filament takes to come up to temperature. */
 const WARM_UP = 1.5
 
@@ -38,79 +37,33 @@ const LAMP_CANDELA = 58
 /** The size of the bulb, which is what softens its shadows. */
 const BULB = 0.062
 
-/** How the fitting swings: gravity over the length of its flex, and air. */
-const SWING = { pull: 0.034, stiffness: 7.5, drag: 0.85 }
-
 /**
  * The room's only real light: a warm lamp off to the right of the bookcase.
  *
- * It starts off. Everything is lit by a dim ambient until it comes on, so the
- * lamp genuinely does the lighting rather than adding a tint on top of a scene
- * that was already bright — the shelf is gloomy first, then warm.
+ * It is off until you walk up to the shelf. Everything is lit by a dim ambient
+ * until then, so the lamp genuinely does the lighting rather than adding a tint
+ * on top of a scene that was already bright.
  */
 export default function Lamp({ x = 0 }) {
   const light = useRef()
   const inside = useRef()
-  const pendulum = useRef()
-  const swing = useRef({ angle: 0, speed: 0, x: 0, y: 0 }).current
-  const { gl, invalidate } = useThree()
+  const { gl } = useThree()
   const shine = useMemo(() => shineOf(gl), [gl])
   const glowMap = useMemo(() => glowTexture(), [])
   const bowl = useMemo(() => bowlTexture(), [])
   const glow = useRef()
   const filament = useRef()
-  const cord = useRef()
   const shade = useRef()
   const fixture = useRef()
   const elapsed = useRef(0)
   const level = useRef(0)
-  const placed = useRef(false)
 
-  const lampOn = useAlbumStore((s) => s.lampOn)
   const mode = useAlbumStore((s) => s.mode)
-  const setLamp = useAlbumStore((s) => s.setLamp)
-  const toggleLamp = useAlbumStore((s) => s.toggleLamp)
-  const [pulled, setPulled] = useState(0)
+  // It burns while you are standing at the shelf, and goes out as you leave.
+  const lampOn = useRoom((s) => s.phase === PHASES.ROOM && s.place === PLACES.SHELF)
 
-  // Comes on by itself shortly after the page opens, unless it has already
-  // been switched by hand.
-  const touched = useRef(false)
-  useEffect(() => {
-    const t = setTimeout(() => { if (!touched.current) setLamp(true) }, SWITCH_ON_AT * 1000)
-    return () => clearTimeout(t)
-  }, [setLamp])
-
-  const pull = (e) => {
-    e.stopPropagation()
-    touched.current = true
-    setPulled(1)
-    toggleLamp()
-    // A tug on the cord is a tug on the lamp.
-    swing.speed += SWING.pull * Math.sqrt(SWING.stiffness) * 2
-    invalidate()
-    setTimeout(() => setPulled(0), 180)
-  }
-
-  // The light itself, and everything that throws a shadow by it.
-  useMotion((delta) => {
-    // A damped pendulum. It stops, rather than going on for ever too small to
-    // see: while it moves, the whole room has to be lit again every frame.
-    if (Math.abs(swing.angle) < 0.0004 && Math.abs(swing.speed) < 0.0012) {
-      if (swing.angle === 0 && placed.current) return false
-      swing.angle = swing.speed = 0
-    } else {
-      swing.speed -= (swing.angle * SWING.stiffness + swing.speed * SWING.drag) * delta
-      swing.angle += swing.speed * delta
-    }
-    placed.current = true
-    const { angle } = swing
-    if (pendulum.current) pendulum.current.rotation.z = angle
-    if (light.current) {
-      light.current.position.set(Math.sin(angle) * FLEX_LEN, FLEX_LEN * (1 - Math.cos(angle)), 0)
-    }
-    roomUniforms.uLampAxis.value.set(-Math.sin(angle), Math.cos(angle), 0)
-    return true
-  }, { casts: true })
+  // It hangs still, so what it throws a shadow of is drawn once for it.
+  useLayoutEffect(() => { gl.shadowMap.needsUpdate = true }, [gl, x])
 
   // How brightly it burns, which moves nothing.
   useMotion((delta) => {
@@ -141,7 +94,6 @@ export default function Lamp({ x = 0 }) {
       shade.current.emissiveIntensity = out * 0.22
       shade.current.envMapIntensity = 0.12 + out * 0.9
     }
-    if (cord.current) moving = easing.damp(cord.current.position, 'y', -CORD_LEN / 2 - pulled * 0.09, 0.08, delta) || moving
 
     // Once an album is out of the shelf the camera is looking past the lamp,
     // and a shade hanging across the page you are reading is just in the way.
@@ -183,7 +135,7 @@ export default function Lamp({ x = 0 }) {
 
       <group ref={fixture}>
         {/* Swings from the ceiling, so it is built from there down. */}
-        <group ref={pendulum} position={[0, FLEX_LEN, 0]}>
+        <group position={[0, FLEX_LEN, 0]}>
           <group position={[0, -FLEX_LEN, 0]}>
             <mesh position={[0, 0.03, 0]}>
               <sphereGeometry args={[0.062, 24, 18]} />
@@ -232,9 +184,8 @@ export default function Lamp({ x = 0 }) {
               <meshStandardMaterial color="#a8823f" roughness={0.26} metalness={0.95} envMap={shine} />
             </mesh>
 
-            {/* The pull cord. Generously sized where you grab it, since a two-
-                centimetre string is not something anyone can hit with a pointer. */}
-            <group ref={cord} position={[0.055, -CORD_LEN / 2, 0]}>
+            {/* The pull cord. Where you stand is what works the lamp, so it only hangs. */}
+            <group position={[0.055, -CORD_LEN / 2, 0]}>
               <mesh>
                 <cylinderGeometry args={[0.006, 0.006, CORD_LEN, 6]} />
                 <meshStandardMaterial color="#d8c9ae" roughness={0.9} />
@@ -242,15 +193,6 @@ export default function Lamp({ x = 0 }) {
               <mesh position={[0, -CORD_LEN / 2, 0]}>
                 <sphereGeometry args={[0.032, 18, 14]} />
                 <meshStandardMaterial color="#c9a86d" roughness={0.3} metalness={0.8} envMap={shine} />
-              </mesh>
-              <mesh
-                visible={false}
-                position={[0, -CORD_LEN / 2, 0]}
-                onClick={pull}
-                onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer' }}
-                onPointerOut={(e) => { e.stopPropagation(); document.body.style.cursor = '' }}
-              >
-                <sphereGeometry args={[0.13, 10, 8]} />
               </mesh>
             </group>
           </group>

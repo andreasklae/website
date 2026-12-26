@@ -50,8 +50,6 @@ export const useAlbumStore = create((set, get) => ({
   activeX: 0,
   /** Where the album under the pointer stands, so the shelf view can lean toward it. */
   hoveredX: null,
-  /** The room's lamp. Off when the page opens; it comes on by itself shortly after. */
-  lampOn: false,
 
   /**
    * How close the shelf view sits: a divisor on the fitting distance, so
@@ -64,6 +62,7 @@ export const useAlbumStore = create((set, get) => ({
    * screen with everything still in the scene and nothing in the console.
    */
   shelfZoom: ZOOM.start,
+  resetShelfZoom: () => set({ shelfZoom: ZOOM.start }),
   zoomShelfBy: (factor) => set((s) => ({
     shelfZoom: Math.min(ZOOM.max, Math.max(ZOOM.min, s.shelfZoom * factor)),
   })),
@@ -85,8 +84,6 @@ export const useAlbumStore = create((set, get) => ({
   setPlaneZ: (planeZ) => set({ planeZ }),
   setActiveX: (activeX) => set({ activeX }),
   setHoveredX: (hoveredX) => set({ hoveredX }),
-  setLamp: (lampOn) => set({ lampOn }),
-  toggleLamp: () => set((s) => ({ lampOn: !s.lampOn })),
 
   /** Choosing an album, including swapping directly to another one. */
   selectAlbum: (id) => {

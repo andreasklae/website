@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { useLanguage } from '../contexts/LanguageContext'
 import LanguageToggle from './LanguageToggle'
+import RoomSwitch from '../features/room/RoomSwitch'
 import { getAssetPath } from '../utils/paths'
 import { Fade as Hamburger } from 'hamburger-react'
 
@@ -73,7 +74,7 @@ const Navbar = () => {
                 <Link 
                   to="/" 
                   onClick={(e) => handleNavClick('/', e)}
-                  className={`glass-bubble flex items-center leading-none space-x-4 group backdrop-blur-sm border transition-all duration-300 hover:scale-105 hover:shadow-xl rounded-full ${collapsedActive ? 'h-4 px-4' : 'h-16 px-4'}`}
+                  className={`glass-bubble relative flex items-center leading-none space-x-4 group backdrop-blur-sm border transition-all duration-300 hover:scale-105 hover:shadow-xl rounded-full ${collapsedActive ? 'h-4 px-4' : 'h-16 px-4'}`}
                   style={{
                     backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.5)',
                     borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.3)',
@@ -151,7 +152,8 @@ const Navbar = () => {
               </div>
 
               {/* Language Toggle - Desktop Only; fade like nav (no extra wrapper) */}
-              <div className={`hidden md:flex items-center transition-opacity duration-300 ${collapsedActive ? 'opacity-0' : 'opacity-100'}`}>
+              <div className={`hidden md:flex items-center space-x-4 transition-opacity duration-300 ${collapsedActive ? 'opacity-0' : 'opacity-100'}`}>
+                <RoomSwitch isDark={isDarkMode} />
                 <LanguageToggle isDark={isDarkMode} />
               </div>
             </div>

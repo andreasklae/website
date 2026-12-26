@@ -116,7 +116,7 @@ function Tapestry({ midX, width }) {
  * height, under a two-and-a-half metre ceiling, rather than floating in a box
  * sized to whatever happened to be in frame.
  */
-export default function Room({ booksLeft, booksRight }) {
+export default function Room({ booksLeft, booksRight, furniture }) {
   const interiorLeft = booksLeft - 0.02
   const interiorRight = booksRight + SLIDE_ROOM
   const interiorW = interiorRight - interiorLeft
@@ -187,6 +187,7 @@ export default function Room({ booksLeft, booksRight }) {
 
       {/* The whole bookcase is one mesh: it never moves, so it is one draw. */}
       <mesh geometry={joinery} material={oak} castShadow receiveShadow />
+      {furniture?.(oak)}
     </group>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { MODES, lastSpread, useAlbumStore } from '../lib/store'
+import { useRoom } from '../../../room/lib/store'
 
 // Touch targets are >=44px tall; the shelf is usable with a thumb.
 const btn =
@@ -32,7 +33,11 @@ export default function Controls({ getText }) {
       if (e.key === 'ArrowRight') next()
       else if (e.key === 'ArrowLeft') prev()
       else if (e.key === 'Enter' && mode === MODES.COVER) open()
-      else if (e.key === 'Escape') reading ? closeBook() : close()
+      else if (e.key === 'Escape') {
+        if (reading) closeBook()
+        else if (mode === MODES.COVER) close()
+        else useRoom.getState().back()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
