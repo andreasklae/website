@@ -6,7 +6,7 @@ import { MODES, SIDES, useAlbumStore } from '../lib/store'
 import { LEAN_DISTANCE, anchoredTarget } from '../lib/focus'
 import { MAX_DISTANCE, ZOOM, fitDistance, shelfDistance, shelfShot } from '../lib/shelfView'
 import { PAGE_HEIGHT, PAGE_WIDTH } from '../lib/dimensions'
-import { useMotion } from '../lib/motion'
+import { prefersReducedMotion, useMotion } from '../lib/motion'
 import { TURNED_X } from './AlbumBook'
 import { lampLevel } from '../lib/lampLevel'
 import { between, facingPose, pageMatrix, screenMatrix, toCss, windowRect } from '../../../room/lib/screen'
@@ -14,6 +14,8 @@ import { SCREEN_BOX } from '../../../room/lib/desk'
 import { wheelSteps } from '../../../room/lib/wheel'
 import stage, { pageAspect, place as placePage } from '../../../room/lib/stage'
 import { BROWSER, PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
+import { THINGS } from '../../../room/lib/things'
+import { turnHeld } from '../../../room/lib/held'
 import { travel } from '../../../room/lib/travel'
 
 /** Seconds from the page to the room, and back into it. */
@@ -21,6 +23,8 @@ const PULL_BACK = 3
 const GO_IN = 2.2
 /** Slow to start, slow to stop. */
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
+/** Whoever has asked for less movement is simply there, instead of travelling. */
+const taking = (seconds) => (prefersReducedMotion() ? 1e-4 : seconds)
 /** The lamps go out before you leave. This much light is out. */
 const DARK = 0.04
 
@@ -98,6 +102,7 @@ const SHELF_PARALLAX = { x: 0.3, y: 0.12 }
 const ROOM_PARALLAX = { x: 0.55, y: 0.22 }
 const DESK_PARALLAX = { x: 0.34, y: 0.16 }
 const SCREEN_PARALLAX = { x: 0.05, y: 0.03 }
+const STILL = { x: 0, y: 0 }
 
 export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
   const mode = useAlbumStore((s) => s.mode)
@@ -111,7 +116,10 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
   const shelfZoom = useAlbumStore((s) => s.shelfZoom)
   const phase = useRoom((s) => s.phase)
   const place = useRoom((s) => s.place)
-  const { camera, gl, size, pointer, invalidate } = useThree()
+  const held = useRoom((s) => s.held)
+  const { camera, gl, size, pointer: mouse, invalidate } = useThree()
+  // With something in your hand the mouse turns that, and you stand still.
+  const pointer = held ? STILL : mouse
   const trip = useRef({ t: 0, from: null, pose: { position: new Vector3(), look: new Vector3() } }).current
   const current = useRef(new Vector3(0, 0, 0))
   // Kept across frames so the lean eases from the resting distance.
@@ -125,14 +133,16 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
     const onWheel = (e) => {
       e.preventDefault()
       const { mode: now, shelfZoom: zoom, zoomShelfBy } = useAlbumStore.getState()
-      const { place: here, over, go, back } = useRoom.getState()
+      const { place: here, over, held: inHand, go, hold, back } = useRoom.getState()
       if (now !== MODES.SHELF) return
       // As far back as the shelf goes, further back is the room.
-      const zooming = here === PLACES.SHELF && !(e.deltaY > 0 && zoom <= ZOOM.min * 1.02)
+      const zooming = !inHand && here === PLACES.SHELF && !(e.deltaY > 0 && zoom <= ZOOM.min * 1.02)
       if (zooming) zoomShelfBy(Math.exp(-e.deltaY * 0.0016))
       // Out is a step back, and in is a step toward whatever is pointed at.
       const step = steps(e.deltaY, e.timeStamp, zooming)
-      if (step < 0 && here !== PLACES.ROOM) back()
+      if (inHand) { if (step && !turnHeld(-step)) { if (step < 0) back() } }
+      else if (step < 0 && here !== PLACES.ROOM) back()
+      else if (step > 0 && THINGS[over]) hold(over)
       else if (step > 0 && over && over !== BROWSER) go(over)
     }
 
@@ -171,8 +181,9 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
     return () => { el.removeEventListener('pointermove', onMove); unsubscribe.forEach((f) => f()) }
   }, [gl, invalidate])
 
-  // Each visit to the shelf starts from the same place.
-  useEffect(() => { if (place === PLACES.SHELF) useAlbumStore.getState().resetShelfZoom() }, [place])
+  // Each visit to the shelf starts from the same place, and so does holding
+  // something: right up against the books there is no room for a hand.
+  useEffect(() => { if (place === PLACES.SHELF) useAlbumStore.getState().resetShelfZoom() }, [place, held !== null])
 
   const glass = useMemo(() => screenMatrix(screen), [screen])
 
@@ -227,7 +238,7 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
       const ratio = trip.from.position.distanceTo(near.look) / near.position.distanceTo(near.look)
       trip.share = MathUtils.clamp(Math.log(ratio) / Math.log(9), 0.5, 1)
     } else {
-      trip.t = Math.min(1, trip.t + delta / ((entering ? PULL_BACK : GO_IN) * trip.share))
+      trip.t = Math.min(1, trip.t + delta / (taking(entering ? PULL_BACK : GO_IN) * trip.share))
     }
     travel.s = entering ? ease(trip.t) : 1 - ease(trip.t)
     const { position, look } = between(near, trip.from, travel.s, trip.pose)
@@ -262,8 +273,8 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
         camera.position.set(...position)
         current.current.set(...look)
       }
-      moving = easing.damp3(camera.position, position, 0.55, delta)
-      moving = easing.damp3(current.current, look, 0.55, delta) || moving
+      moving = easing.damp3(camera.position, position, taking(0.55), delta)
+      moving = easing.damp3(current.current, look, taking(0.55), delta) || moving
       camera.lookAt(current.current)
       return moving
     }
@@ -312,10 +323,10 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
           shot.height + drift[1],
           distance + shot.target[2],
         ],
-        0.45,
+        taking(0.45),
         delta
       )
-      moving = easing.damp3(current.current, [shot.target[0] + drift[0] * 0.35, shot.target[1] + drift[1] * 0.35, shot.target[2]], 0.45, delta) || moving
+      moving = easing.damp3(current.current, [shot.target[0] + drift[0] * 0.35, shot.target[1] + drift[1] * 0.35, shot.target[2]], taking(0.45), delta) || moving
     }
 
     lookTarget.copy(current.current)

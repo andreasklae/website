@@ -2,7 +2,9 @@
 
 Branch: `feature/3d-photo-albums`
 
-An interactive Three.js space replacing `/photography`. Albums stand on a shelf seen
+An interactive Three.js space, first made to replace `/photography`. *(Corrected 2026-12-26:
+that page is the flat gallery again, and the albums are on the shelf in the room that the
+2D/3D switch opens. See [3D-ROOM-PLAN.md](3D-ROOM-PLAN.md).)* Albums stand on a shelf seen
 from the side; you read their spine labels, pull one out, see its cover, and it opens
 into a spread-by-spread photo album.
 
@@ -201,4 +203,4 @@ render as intended. The **animated 3D flow could not be verified in this
 session** — the automated browser pane reports `document.hidden === true`, so
 `requestAnimationFrame` never fires and the render loop is suspended. Static
 renders are correct; the shelf-to-cover-to-open transitions, page turning,
-and hover-zoom need a real visible browser (`npm run dev`, then `/photography`).
+and hover-zoom need a real visible browser (`npm run dev`, then the 3D switch and the shelf).

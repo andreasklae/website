@@ -2,7 +2,7 @@
 // with its edges eased, its grain along its length, and its own part of the
 // tree. All of it is then one mesh.
 
-import { BoxGeometry, Matrix4 } from 'three'
+import { BoxGeometry, Float32BufferAttribute, Matrix4 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { Assembly } from './assemble.js'
 import { seeded } from './material.js'
@@ -15,19 +15,28 @@ const TILE = [5.2, 2.6]
 
 /**
  * Lays the wood on by the size of the board rather than stretching one picture
- * over every face, with the grain along `along` ('x' or 'y').
+ * over every face, with the grain along `along` ('x', 'y' or 'z').
+ *
+ * It also takes the stain off the edges. Those are where a piece of furniture
+ * is knocked and handled, and they go pale long before its faces do. `stain`
+ * is how this board took the colour to begin with.
  */
-export const grain = (along, offset) => (g) => {
+const WORN = [1.62, 1.55, 1.42]
+export const grain = (along, offset, stain = [1, 1, 1]) => (g) => {
   const p = g.attributes.position
   const n = g.attributes.normal
   const uv = g.attributes.uv
+  const colour = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) {
     const nx = Math.abs(n.getX(i))
     const ny = Math.abs(n.getY(i))
     const nz = Math.abs(n.getZ(i))
     let u
     let v
-    if (along === 'x') {
+    if (along === 'z') {
+      u = nz > ny && nz > nx ? p.getX(i) : p.getZ(i)
+      v = ny >= nx ? p.getX(i) : p.getY(i)
+    } else if (along === 'x') {
       u = nx > ny && nx > nz ? p.getZ(i) : p.getX(i)
       v = ny >= nz ? p.getZ(i) : p.getY(i)
     } else {
@@ -35,7 +44,11 @@ export const grain = (along, offset) => (g) => {
       v = nx >= nz ? p.getZ(i) : p.getX(i)
     }
     uv.setXY(i, u / TILE[0] + offset[0], v / TILE[1] + offset[1])
+    // Rounded over, so facing two ways at once: an edge.
+    const edge = Math.min(1, (1 - Math.max(nx, ny, nz)) * 4.5)
+    for (let k = 0; k < 3; k++) colour[i * 3 + k] = stain[k] * (1 + (WORN[k] - 1) * edge)
   }
+  g.setAttribute('color', new Float32BufferAttribute(colour, 3))
 }
 
 export function bookcase(left, right) {
@@ -47,9 +60,11 @@ export function bookcase(left, right) {
   const midZ = (CASE_FRONT_Z + CASE_BACK_Z) / 2
   const height = CASE_TOP_Y - FLOOR_Y
 
-  const plank = (w, h, d, x, y, z, along, ease = 0.008) => {
-    const g = ease ? new RoundedBoxGeometry(w, h, d, 1, ease) : new BoxGeometry(w, h, d)
-    build.add(g, new Matrix4().makeTranslation(x, y, z), '#ffffff', grain(along, [rnd(), rnd()]))
+  const plank = (w, h, d, x, y, z, along, ease = 0.013) => {
+    const k = 0.9 + rnd() * 0.16
+    const g = ease ? new RoundedBoxGeometry(w, h, d, 2, ease) : new BoxGeometry(w, h, d)
+    build.add(g, new Matrix4().makeTranslation(x, y, z), '#ffffff',
+      grain(along, [rnd(), rnd()], [k, k * 0.985, k * 0.97]))
     g.dispose()
   }
 

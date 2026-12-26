@@ -1,6 +1,6 @@
 # The room: a 3D version of the whole website
 
-**Status: approved 2026-12-26. Steps 1 and 2 are built. Step 2 is waiting for Andreas to look at it.**
+**Status: approved 2026-12-26. All six steps are built. Andreas reviews the whole of it next.**
 Builds on the album room described in [3D-ALBUM-ROADMAP.md](3D-ALBUM-ROADMAP.md),
 whose §6 holds the lighting and performance rules that still apply.
 
@@ -25,8 +25,8 @@ bookshelf. Clicking that browser goes back into it.
 | Lamps | One at a time, lit by where you are. Cords cannot be pulled |
 | Way out | A brief message says to click the browser on the computer. No button |
 | Browser window | Same proportions as the visitor's viewport, so the change is one smooth move |
-| Computer | Retro, screen and computer in one, separate mechanical keyboard, a screen effect |
-| Desk lamp | Green glass banker's lamp in polished brass, after the photo |
+| Computer | A beige monitor on a swivel foot, after his photo, with a separate full keyboard and a screen effect. What it shows beyond the browser is decided later |
+| Desk lamp | Green glass banker's lamp in polished brass, after the photo. On the right of the desk, its light spread wide rather than bright |
 | Wood | Desk and bookcase share one better, slightly worn wood |
 | On the desk | Résumé folder, Rolodex, thesis |
 | Rolodex | One card each: email (copy button), phone, GitHub, LinkedIn, Instagram. Links open a new tab |
@@ -107,6 +107,15 @@ thesis — June 2027 (draft)". The title can change until it is handed in; compa
 the current front page before publishing. Andreas is fine with
 the title and names on it, and may hold back deploying until the thesis is out.
 
+**Picking things up.** One mechanism for all of it: `room/components/Holdable.jsx`. A
+thing is modelled as it is held, `rest` says how it lies when it is not, and `lib/things.js`
+says where it belongs and what it is called. In the hand it has a light of its own
+(`Hand.jsx`), since it is well away from the lamp, and the room behind it goes darker.
+
+**The résumé** is typeset from the same Markdown the PDFs are made from
+(`lib/cvPages.js`), so the folder always holds the current CV, in the site's language.
+**The cards** repeat what the CV and the footer say, and a test fails if they differ.
+
 ## 5. What must stay true
 
 Measured on the same Mac, against the album room on 2026-12-26:
@@ -169,5 +178,31 @@ for visitors on phones.
   and chain cast none either, since that close to the bulb they only speckled.
 - Measured as in step 1: walking 16.7 ms a frame (95th percentile 19 to 24), 0 redraws
   at rest in every place, back on the website 1.8 s after clicking from the close-up.
-- For step 3: flat facets on the computer's bevel show close up, and the film camera's
-  metal glows in the dark room.
+- Its two flaws, facets on the computer's bevel and the film camera glowing in the dark,
+  were fixed in step 3.
+
+**Steps 3 to 6, 2026-12-26.** The monitor, the desk, the wood, and everything on it.
+
+- The desk grew to 165 x 80 cm to fit it all: folder and thesis to the left, monitor in
+  the middle, cards and lamp to the right. The lamp stands level with the monitor's face,
+  so that its light gets past to the papers. A test keeps things from overlapping.
+- The bookcase is 20 cm wider, for the bottle and the medals beside the albums. That is
+  the best lit shelf.
+- The lamp's spread: it is 5 cm taller, cuts off wider, and its light falls off with
+  distance to the power 1.35 rather than 2, standing in for what the pale lining and the
+  desk pass on. Brightness under it is as before.
+- The wood is grown from bent growth rings in a worker (`album3d/lib/timber.js`); a coarse
+  piece is there at once. Edges are worn pale by the geometry, and the desk top has its own
+  sheet of rings, ink and scratches (`room/lib/wear.js`).
+- KV Sortland's sides are painted and the rest is shape (`lib/ship.js`). The small boat's
+  opening is on the starboard side only: no photograph used shows the port side.
+- Everything can be reached with Tab and Enter (`Places.jsx`). With reduced motion you are
+  simply there instead of travelling.
+- Measured on the same Mac, 1440x860. Production build: about 2 s from click to movement,
+  once 1.4 s. Development build: moving 16.7 to 17.8 ms a frame (95th percentile 17 to
+  21) in every view and with things in the hand; 0 redraws at rest.
+- What cost most and was changed: thousands of small canvas rectangles for the medals'
+  sandblasting (0.4 s each side), three's general edge smoothing on moulded shapes
+  (replaced by `lib/solids.js`), and the wallpaper's material being built as it arrived,
+  which stopped the room for 0.4 s on the way in.
+- Not tested: Safari, Firefox, Windows, a screen reader.

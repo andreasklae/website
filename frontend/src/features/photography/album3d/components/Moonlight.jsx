@@ -49,7 +49,7 @@ export default function Moonlight() {
   const map = useMemo(windowTexture, [])
   const target = useMemo(() => {
     const o = new Object3D()
-    o.position.set(3.6, -0.9, -1.4)
+    o.position.set(4.4, -0.9, -1.4)
     o.updateMatrixWorld()
     return o
   }, [])
@@ -65,7 +65,7 @@ export default function Moonlight() {
   return (
     <spotLight
       ref={light} target={target} map={map} color="#9db9ec" intensity={MOON}
-      position={[9, 5.6, 14]} angle={0.62} penumbra={0.2} decay={2} distance={0}
+      position={[9.8, 5.6, 14]} angle={0.62} penumbra={0.2} decay={2} distance={0}
     />
   )
 }

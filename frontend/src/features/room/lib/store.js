@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { THINGS } from './things.js'
 
 /**
  * Whether the visitor is on the flat website or in the room, and where in it.
@@ -6,7 +7,7 @@ import { create } from 'zustand'
  *   flat      the website, as it always was
  *   waiting   the room is being fetched and built; the website is still live
  *   entering  the page is pulling back onto the computer's screen
- *   room      in the room, at `place`
+ *   room      in the room, at `place`, perhaps with something `held`
  *   leaving   lamps out, then into the screen, which becomes the page again
  *
  * Nothing here may import three: the flat website loads this file.
@@ -21,7 +22,7 @@ export const PLACES = { ROOM: 'room', SHELF: 'shelf', DESK: 'desk', SCREEN: 'scr
 /** One step back from each. From the room there is only the way out to show. */
 const BEHIND = { shelf: PLACES.ROOM, desk: PLACES.ROOM, screen: PLACES.DESK }
 
-/** What can be pointed at, besides a place: the browser, which is the way out. */
+/** What can be pointed at, besides a place or a thing: the browser, which is the way out. */
 export const BROWSER = 'browser'
 
 const KEY = 'ak-room'
@@ -39,8 +40,13 @@ export const useRoom = create((set, get) => ({
   place: PLACES.ROOM,
   /** Counts up each time the way out should be pointed out again. */
   hint: 0,
-  /** What the pointer is on: a place you could go to, BROWSER, or null. */
+  /** What the pointer is on: a place you could go to, a thing, BROWSER, or null. */
   over: null,
+  /** The thing in your hand, and which of its cards or pages is uppermost. */
+  held: null,
+  leaf: 0,
+  /** The card whose text was just copied, for as long as it says so. */
+  copied: null,
 
   enter: () => { if (get().phase === PHASES.FLAT) set({ phase: PHASES.WAITING, place: PLACES.ROOM }) },
   /** The scene is built and has been drawn once. */
@@ -53,7 +59,7 @@ export const useRoom = create((set, get) => ({
   leave: () => {
     if (get().phase !== PHASES.ROOM) return
     remember(false)
-    set({ phase: PHASES.LEAVING, over: null })
+    set({ phase: PHASES.LEAVING, over: null, held: null })
   },
   left: () => { if (get().phase === PHASES.LEAVING) set({ phase: PHASES.FLAT, place: PLACES.ROOM }) },
   /** The room could not be built. */
@@ -62,12 +68,20 @@ export const useRoom = create((set, get) => ({
   go: (place) => {
     if (get().phase !== PHASES.ROOM || get().place === place) return
     // Close up on the screen is where the way out is taken, so it is said again.
-    set((s) => ({ place, over: null, hint: s.hint + (place === PLACES.SCREEN ? 1 : 0) }))
+    set((s) => ({ place, over: null, held: null, hint: s.hint + (place === PLACES.SCREEN ? 1 : 0) }))
   },
+  /** Picks a thing up, from where it is. */
+  hold: (thing) => {
+    const { phase, place, held } = get()
+    if (phase === PHASES.ROOM && !held && THINGS[thing]?.place === place) set({ held: thing, leaf: 0, over: null })
+  },
+  /** On to another card or page, of `count`. */
+  turn: (by, count) => set((s) => ({ leaf: Math.max(0, Math.min(count - 1, s.leaf + by)) })),
   /** Called on every move of the pointer, so it only speaks up when it changes. */
   point: (over) => { if (get().over !== over) set({ over }) },
-  /** One step back; from the middle of the room there is only the way out to show. */
+  /** One step back: what is held goes back first. From the middle of the room there is only the way out to show. */
   back: () => set((s) => (s.phase !== PHASES.ROOM ? s
+    : s.held ? { held: null }
     : s.place === PLACES.ROOM ? { hint: s.hint + 1 } : { place: BEHIND[s.place], over: null })),
 }))
 

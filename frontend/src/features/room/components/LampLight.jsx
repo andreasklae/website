@@ -35,8 +35,8 @@ function wanted() {
  * at. So a lamp goes out before the other comes on, and in between, in the dark,
  * the light changes places.
  *
- * `lamps` gives each one its `position`, `candela` and `bulb` size, and its
- * shade: `axis`, which way is up it, and `rim`, where it cuts the light off, as
+ * `lamps` gives each one its `position`, `candela`, `bulb` size and, if it is not the
+ * square of the distance, `decay`; and its shade: `axis`, which way is up it, and `rim`, where it cuts the light off, as
  * the cosine from that axis at which it begins to and at which it has.
  */
 export default function LampLight({ lamps }) {
@@ -52,6 +52,7 @@ export default function LampLight({ lamps }) {
       state.lit = key
       light.current.position.set(...key.position)
       light.current.shadow.radius = key.bulb
+      light.current.decay = key.decay ?? 2
       roomUniforms.uLampAxis.value.set(...key.axis)
       roomUniforms.uLampRim.value.set(...key.rim)
       gl.shadowMap.needsUpdate = true
@@ -86,7 +87,6 @@ export default function LampLight({ lamps }) {
       ref={light}
       color={WARM}
       intensity={0}
-      decay={2}
       castShadow
       shadow-mapSize={[1024, 1024]}
       shadow-camera-near={0.25}

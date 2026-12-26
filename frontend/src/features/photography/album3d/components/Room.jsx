@@ -1,10 +1,9 @@
 import { useEffect, useMemo } from 'react'
 import {
-  BoxGeometry, MeshStandardMaterial, Vector2,
+  BoxGeometry, DataTexture, MeshStandardMaterial, SRGBColorSpace, Vector2,
 } from 'three'
 import {
-  normalFromCanvas, paintHerringbone, paintPlaster, paintTimberDetail,
-  paintWood, roughnessFromCanvas, seedFrom,
+  normalFromCanvas, paintHerringbone, paintPlaster, roughnessFromCanvas, seedFrom,
 } from '../lib/material'
 import {
   CASE_BACK_Z, CEILING_HEIGHT, CEILING_Y, FLOOR_Y, METRE, ROOM_DEPTH, SHELF_FLOOR_Y,
@@ -13,6 +12,7 @@ import {
 import { bookcase, skirting } from '../lib/joinery'
 import { prefersReducedMotion, useMotion } from '../lib/motion'
 import { inRoom, roomUniforms } from '../lib/roomLight'
+import { useTimber } from '../lib/useTimber'
 import { painted, weaveNormal, wrapped } from '../lib/surfaces'
 import { useWall } from '../lib/verdure/useWall'
 import { REPEAT, papering, roomWidth } from '../lib/wallPanel'
@@ -60,12 +60,6 @@ function useSurface({ seed, colour, repeat, paint, roughness = [0.5, 0.9], relie
   return material
 }
 
-/** Sawn timber: figure, then the pores and planer marks that carry the relief. */
-const timber = (ctx, w, h, colour, seed) => {
-  paintWood(ctx, w, h, colour, seed)
-  paintTimberDetail(ctx, w, h, seed + 7)
-}
-
 /**
  * The verdure on the walls, floor to ceiling and all the way round.
  *
@@ -81,31 +75,35 @@ function Tapestry({ midX, width }) {
   const geometry = useMemo(() => papering(midX, width), [midX, width])
   useEffect(() => () => geometry.dispose(), [geometry])
 
-  const ready = Boolean(map)
-  const material = useMemo(() => (ready ? inRoom(new MeshStandardMaterial({
-    map,
-    normalMap: weaveNormal([REPEAT * 5.5, CEILING_HEIGHT * 5.5]),
-    normalScale: new Vector2(0.28, 0.28),
-    roughness: 0.94,
-    metalness: 0,
-    transparent: true,
-    opacity: prefersReducedMotion() ? 1 : 0,
-  })) : null), [ready])
-  // The finer one takes the coarse one's place without fading in again.
-  if (material) material.map = map
-  useEffect(() => () => material?.dispose(), [material])
+  // Made at once, with a speck for a picture, and see-through for good: either
+  // to make it when the wall arrives or to turn it solid once it has faded in
+  // has the graphics card build it anew, which stopped the room for a third of
+  // a second in the middle of the way in.
+  const [material, speck] = useMemo(() => {
+    const dot = new DataTexture(new Uint8Array([128, 118, 100, 255]), 1, 1)
+    dot.colorSpace = SRGBColorSpace
+    dot.needsUpdate = true
+    return [inRoom(new MeshStandardMaterial({
+      map: dot,
+      normalMap: weaveNormal([REPEAT * 5.5, CEILING_HEIGHT * 5.5]),
+      normalScale: new Vector2(0.28, 0.28),
+      roughness: 0.94,
+      metalness: 0,
+      transparent: true,
+      opacity: 0,
+    })), dot]
+  }, [])
+  material.map = map ?? speck
+  useEffect(() => () => { material.dispose(); speck.dispose() }, [material, speck])
 
   useMotion((delta) => {
-    if (!material?.transparent) return false
-    material.opacity = Math.min(1, material.opacity + delta / 0.9)
-    if (material.opacity === 1) {
-      material.transparent = false
-      material.needsUpdate = true
-    }
+    if (!map || material.opacity === 1) return false
+    material.opacity = prefersReducedMotion() ? 1 : Math.min(1, material.opacity + delta / 0.9)
     return true
   })
 
-  return material && <mesh geometry={geometry} material={material} receiveShadow />
+  // The finer wall takes the coarse one's place without fading in again.
+  return <mesh geometry={geometry} material={material} receiveShadow />
 }
 
 /**
@@ -133,10 +131,7 @@ export default function Room({ booksLeft, booksRight, furniture }) {
   // Sizes are kept as small as each surface can stand: deriving relief means
   // walking every pixel of every map in JS, and that is paid on the main
   // thread while the page is coming up.
-  const oak = useSurface({
-    seed: 'bookcase', colour: '#6b482a', repeat: [1, 1], paint: timber,
-    relief: 1.5, roughness: [0.42, 0.8], size: [1024, 512],
-  })
+  const oak = useTimber()
   const wall = useSurface({
     seed: 'wall', colour: '#6d6455', repeat: [6, 3], paint: paintPlaster,
     relief: 1.1, roughness: [0.8, 0.99], size: [512, 512],

@@ -3,12 +3,12 @@ import { MODES, lastSpread, useAlbumStore } from '../lib/store'
 import { useRoom } from '../../../room/lib/store'
 
 // Touch targets are >=44px tall; the shelf is usable with a thumb.
-const btn =
+export const btn =
   'pointer-events-auto select-none rounded-full border border-white/20 bg-[#17120d]/70 ' +
   'px-5 py-3 text-sm tracking-wide text-[#f2e7d6] shadow-sm transition ' +
   'hover:bg-[#17120d]/90 hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-35'
 
-const primary =
+export const primary =
   'pointer-events-auto select-none rounded-full border border-[#ffc78e]/50 bg-[#ffc78e]/90 ' +
   'px-6 py-3 text-sm tracking-wide text-[#2b2117] shadow-md transition ' +
   'hover:bg-[#ffd6a8] active:scale-95'

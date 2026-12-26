@@ -1,18 +1,22 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { MODES, useAlbumStore } from '../../photography/album3d/lib/store'
 import { BROWSER, PHASES, PLACES, useRoom } from '../lib/store'
+import { THINGS } from '../lib/things'
 
 const SHOWN_MS = 6000
 
 /**
  * Says how to get out: for a moment on arriving, on coming close to the screen
  * and whenever Esc has nowhere left to go, and for as long as the browser is
- * being pointed at.
+ * being pointed at. Pointing at a thing says what it is.
  */
 export default function Message({ getText }) {
   const hint = useRoom((s) => s.hint)
   const phase = useRoom((s) => s.phase)
   const place = useRoom((s) => s.place)
   const pointing = useRoom((s) => s.over === BROWSER)
+  const thing = useRoom((s) => (s.held ? null : THINGS[s.over]))
+  const albumOut = useAlbumStore((s) => s.mode !== MODES.SHELF)
   const [shown, setShown] = useState(false)
 
   useEffect(() => {
@@ -23,18 +27,21 @@ export default function Message({ getText }) {
   }, [hint])
 
   const here = phase === PHASES.ROOM && (place === PLACES.ROOM || place === PLACES.SCREEN)
-  const visible = here && (shown || pointing)
+  const visible = !albumOut && phase === PHASES.ROOM && (Boolean(thing) || (here && (shown || pointing)))
+  // Kept while it fades, so it does not change on the way out.
+  const last = useRef(null)
+  if (visible) {
+    last.current = thing ? thing.name : place === PLACES.SCREEN
+      ? { en: 'Click the browser to go back into the website', no: 'Klikk på nettleseren for å gå tilbake til nettsiden' }
+      : { en: 'Click the browser on the computer to go back', no: 'Klikk på nettleseren på datamaskinen for å gå tilbake' }
+  }
   return (
     <p
       role="status"
       className={`pointer-events-none absolute inset-x-0 bottom-8 text-center font-serif text-base italic tracking-wide text-[#f2e4cb] transition-opacity duration-700 ${visible ? 'opacity-100' : 'opacity-0'}`}
     >
-      {hint > 0 && (
-        <span className="rounded-full bg-[#17120d]/70 px-5 py-2">
-          {place === PLACES.SCREEN
-            ? getText({ en: 'Click the browser to go back into the website', no: 'Klikk på nettleseren for å gå tilbake til nettsiden' })
-            : getText({ en: 'Click the browser on the computer to go back', no: 'Klikk på nettleseren på datamaskinen for å gå tilbake' })}
-        </span>
+      {last.current && (
+        <span className="rounded-full bg-[#17120d]/70 px-5 py-2">{getText(last.current)}</span>
       )}
     </p>
   )

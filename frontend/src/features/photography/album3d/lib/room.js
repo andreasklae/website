@@ -34,8 +34,8 @@ export const BOARD = 0.075
 /** Headroom enough for an album to be lifted and turned inside the bay. */
 export const BAY_HEIGHT = PAGE_HEIGHT * 1.42
 
-/** Room for the row to slide sideways when an album is picked out. */
-export const SLIDE_ROOM = 1.15
+/** What the albums leave free on their shelf: the camera, the bottle and the medals. */
+export const SLIDE_ROOM = 2.2
 
 const SPINE_Z = -PAGE_WIDTH / 2
 export const CASE_FRONT_Z = SPINE_Z + 0.16

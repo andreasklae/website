@@ -9,10 +9,10 @@ import {
 import { Assembly } from '../../photography/album3d/lib/assemble.js'
 
 /** Half the length of the glass, how deep it is, and how it is hung. */
-export const GLASS_SHADE = { half: 0.68, radius: 0.33, y: 1.5, tilt: 0.3 }
+export const GLASS_SHADE = { half: 0.68, radius: 0.33, y: 1.74, tilt: 0.3 }
 
-/** Turned a little toward the chair, and toward the keyboard. */
-export const YAW = 0.16
+/** Turned toward the keyboard and the middle of the desk. */
+export const YAW = -0.34
 
 /** How far round the glass goes, from straight up. A little past level. */
 const ROUND = 1.72
@@ -84,7 +84,7 @@ export function brass() {
   const { half, y } = GLASS_SHADE
   const end = half + 0.05
   // Up from the foot, leaning back, and round behind the glass to both its ends.
-  tube([[0, 0.62, 0], [0, 0.95, -0.12], [0, 1.28, -0.36], [0, y - 0.1, -0.47]], 0.026)
+  tube([[0, 0.62, 0], [0, 1.05, -0.12], [0, y - 0.24, -0.36], [0, y - 0.1, -0.47]], 0.026)
   tube([
     [-end, y, 0], [-end - 0.03, y, -0.1], [-end + 0.02, y - 0.05, -0.32], [-end + 0.2, y - 0.1, -0.46],
     [0, y - 0.1, -0.47],
@@ -130,10 +130,13 @@ export function deskLamp(foot) {
   const up = new Vector3(0, Math.cos(GLASS_SHADE.tilt), -Math.sin(GLASS_SHADE.tilt)).applyMatrix4(turn)
   return {
     position: [foot[0] + at.x, foot[1] + at.y, foot[2] + at.z],
-    // Much nearer to what it lights than the other one is.
-    candela: 17,
+    // Much nearer to what it lights than the other one is. Its light also falls
+    // off more slowly than one bulb's would: the white lining and the pale wood
+    // pass it on, and that is what reaches the far end of a real desk.
+    candela: 12.5,
+    decay: 1.35,
     bulb: 0.085,
     axis: up.toArray(),
-    rim: [-0.2, 0.02],
+    rim: [-0.12, 0.12],
   }
 }

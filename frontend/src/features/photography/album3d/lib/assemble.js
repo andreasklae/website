@@ -15,9 +15,14 @@ export class Assembly {
     if (uv) uv(g)
     g.applyMatrix4(matrix)
     const c = new Color(colour)
+    const own = g.attributes.color
     const n = g.attributes.position.count
     const colours = new Float32Array(n * 3)
-    for (let i = 0; i < n; i++) c.toArray(colours, i * 3)
+    for (let i = 0; i < n; i++) {
+      c.toArray(colours, i * 3)
+      // What the projector tinted it, such as where an edge has worn.
+      if (own) for (let k = 0; k < 3; k++) colours[i * 3 + k] *= own.array[i * 3 + k]
+    }
     g.setAttribute('color', new Float32BufferAttribute(colours, 3))
     this.parts.push(g)
     return this

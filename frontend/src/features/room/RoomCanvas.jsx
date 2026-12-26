@@ -10,7 +10,9 @@ import { ensureFonts } from '../photography/album3d/lib/fonts'
 import { MODES, useAlbumStore } from '../photography/album3d/lib/store'
 import { lampLevel } from '../photography/album3d/lib/lampLevel'
 import { motion } from '../photography/album3d/lib/motion'
+import HeldControls from './components/HeldControls'
 import Message from './components/Message'
+import Places from './components/Places'
 import { resize } from './lib/stage'
 import { PHASES, PLACES, useRoom } from './lib/store'
 
@@ -24,6 +26,7 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
   const redraw = useRef()
   const phase = useRoom((s) => s.phase)
   const place = useRoom((s) => s.place)
+  const held = useRoom((s) => s.held)
   const inRoom = phase === PHASES.ROOM
   const { shelf, album } = useAlbumData()
   const mode = useAlbumStore((s) => s.mode)
@@ -124,11 +127,13 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
           drawn in it, and gone when there are photographs to look at. */}
       <div
         aria-hidden
-        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${inRoom && mode === MODES.SHELF && place !== PLACES.SCREEN ? 'opacity-100' : 'opacity-0'}`}
+        className={`pointer-events-none absolute inset-0 transition-opacity duration-700 ${inRoom && mode === MODES.SHELF && place !== PLACES.SCREEN && !held ? 'opacity-100' : 'opacity-0'}`}
         style={{ background: 'radial-gradient(120% 95% at 56% 54%, transparent 48%, rgba(6,4,3,0.62) 100%)' }}
       />
 
+      <Places getText={getText} shelf={shelf} />
       {inRoom && <Controls getText={getText} />}
+      {inRoom && <HeldControls getText={getText} language={language} />}
       <PhotoOverlay getText={getText} />
       <Message getText={getText} />
 

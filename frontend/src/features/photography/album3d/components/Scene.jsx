@@ -17,6 +17,12 @@ import Ready from '../../../room/components/Ready'
 import DeskLamp from '../../../room/components/DeskLamp'
 import LampLight from '../../../room/components/LampLight'
 import Zone from '../../../room/components/Zone'
+import Bottle from '../../../room/components/Bottle'
+import Cards from '../../../room/components/Cards'
+import Folder from '../../../room/components/Folder'
+import Hand from '../../../room/components/Hand'
+import Medals from '../../../room/components/Medals'
+import Thesis from '../../../room/components/Thesis'
 import { deskLamp } from '../../../room/lib/bankersLamp'
 import { DESK, deskLayout, deskShot, roomShot } from '../../../room/lib/desk'
 import { PLACES } from '../../../room/lib/store'
@@ -39,7 +45,7 @@ import DevStill from './DevStill'
 const FILL = 0.55
 const FILL_SKY = 0.75
 /** The desk lamp looks down, and sends less of its light round the room. */
-const FROM_DESK = 0.6
+const FROM_DESK = 0.72
 
 function RoomFill() {
   const fill = useRef()
@@ -109,7 +115,17 @@ export default function Scene({ shelf, album, language, pathname, host }) {
       <Suspense fallback={null}>
         <WarmUp />
         <Room booksLeft={booksLeft} booksRight={booksRight}
-          furniture={(wood) => <Desk layout={desk} wood={wood} />} />
+          furniture={(wood) => (
+            <>
+              <Desk layout={desk} wood={wood} />
+              <Bottle x={booksRight + 0.92} wood={wood} />
+            </>
+          )} />
+        <Medals x={booksRight + 1.02} />
+        <Folder place={desk.folder} language={language} />
+        <Thesis place={desk.thesis} />
+        <Cards place={desk.cards} language={language} />
+        <Hand />
         <Computer layout={desk} pathname={pathname} />
         <DeskLamp foot={desk.lamp} />
         <Zone place={PLACES.SHELF} box={zones.shelf} />

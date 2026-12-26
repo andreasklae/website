@@ -2,6 +2,8 @@ import { useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
 import { camera, otherBooks } from '../lib/furnish'
+import { lampLevel } from '../lib/lampLevel'
+import { useMotion } from '../lib/motion'
 import { inRoom } from '../lib/roomLight'
 import { shineOf } from '../lib/shine'
 
@@ -17,6 +19,9 @@ export default function Furnishing({ left, right }) {
       vertexColors: true, roughness: 0.27, metalness: 0.92, envMap: shineOf(gl), envMapIntensity: 0.9,
     })),
   }), [gl])
+
+  // It has only the lit room to shine with.
+  useMotion(() => { materials.bright.envMapIntensity = 0.06 + lampLevel.value * 0.84; return false })
 
   useEffect(() => () => books.dispose(), [books])
   useEffect(() => () => { kit.dull.dispose(); kit.bright.dispose() }, [kit])
