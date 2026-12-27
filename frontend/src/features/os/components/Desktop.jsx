@@ -123,6 +123,11 @@ function Taskbar({ windows, active, browser, onBrowser, onPower }) {
   const { toggle } = useWindows.getState()
   return (
     <footer className="kos-bar">
+      {onPower && (
+        <button type="button" className="kos-task kos-power" aria-label="Turn off the screen and step away" title="Turn off" onClick={onPower}>
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="#a00" strokeWidth="2" aria-hidden="true"><path d="M8 1v7M4.5 3.5a5.5 5.5 0 1 0 7 0" /></svg>
+        </button>
+      )}
       {browser && (
         <button ref={browser.task} type="button" aria-pressed={browser.open} className="kos-task" onClick={onBrowser}>
           <Icon name={BROWSER} size={20} /><span>Browser</span>
@@ -137,11 +142,6 @@ function Taskbar({ windows, active, browser, onBrowser, onPower }) {
         )
       })}
       <div className="kos-tray"><Clock /></div>
-      {onPower && (
-        <button type="button" className="kos-task kos-power" aria-label="Turn off the screen and step away" title="Turn off" onClick={onPower}>
-          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="#a00" strokeWidth="2" aria-hidden="true"><path d="M8 1v7M4.5 3.5a5.5 5.5 0 1 0 7 0" /></svg>
-        </button>
-      )}
     </footer>
   )
 }
