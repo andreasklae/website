@@ -13,11 +13,30 @@ const patch = ([x, y], size) => [1, 0.8, 1.15, 0.85, 1.1, 0.75, 1.05, 0.9]
 /** Where Longyearbyen is drawn: Svalbard lies far off the sheet, so it gets a box of its own. */
 const SVALBARD = [45, 45]
 
+const keyOf = (w) => (w.rings ? w.id : w.place.id)
+
+/** An area as a path, and how much of the map it takes up. */
+function drawn(w) {
+  if (!w.rings) return { d: `M${patch(w.place.id === 'longyearbyen' ? SVALBARD : project(w.place), 19).replaceAll(' ', 'L')}Z`, size: 0 }
+  const north = w.rings.flat().every(([, lat]) => lat > 74)
+  if (north) return { d: `M${patch(SVALBARD, 22).replaceAll(' ', 'L')}Z`, size: 0 }
+  const points = w.rings.map((ring) => ring.map(([lon, lat]) => project({ lat, lon })))
+  const [xs, ys] = [0, 1].map((k) => points.flat().map((p) => p[k]))
+  return {
+    d: points.map((ring) => `M${ring.map((p) => p.join(' ')).join('L')}Z`).join(''),
+    size: (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)),
+  }
+}
+
 export default function NorwayMap({ warnings, onClose }) {
   const [chosen, setChosen] = useState(null)
-  // One patch for each place, in the colour of its worst warning (the list comes worst first).
-  const areas = warnings.filter((w, i) => warnings.findIndex((o) => o.place.id === w.place.id) === i)
-  const here = warnings.filter((w) => w.place.id === chosen)
+  // Demo warnings have a place: one patch for each, in the colour of its worst (they come worst first).
+  // Real ones have the areas they cover, the widest at the back so that all of them can be reached.
+  const areas = warnings
+    .filter((w, i) => w.rings || warnings.findIndex((o) => o.place?.id === w.place.id) === i)
+    .map((w) => ({ w, key: keyOf(w), ...drawn(w) }))
+    .sort((p, q) => q.size - p.size)
+  const here = warnings.filter((w) => keyOf(w) === chosen)
   return (
     <div className="vs-overlay vs-mapview" role="dialog" aria-label="Warnings on a map" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }}>
       <div className="vs-map">
@@ -27,14 +46,13 @@ export default function NorwayMap({ warnings, onClose }) {
           <path d="M26 30l14-8 14 6-4 12 10 8-12 18-8-10-12-4z" fill="#bfe3c0" stroke="#4d7d5a" />
           <g fontSize="9" textAnchor="middle" fill="#1d3b27"><text x="45" y="78">Svalbard</text><text x="98" y="291">Oslo</text></g>
           <circle cx={project({ lat: 59.91, lon: 10.75 })[0]} cy={project({ lat: 59.91, lon: 10.75 })[1]} r="2" />
-          {areas.map((w) => {
-            const at = w.place.id === 'longyearbyen' ? SVALBARD : project(w.place)
-            const select = () => setChosen(w.place.id)
+          {areas.map(({ w, key, d }) => {
+            const select = () => setChosen(key)
             return (
-              <polygon
-                key={w.place.id} className="vs-area" points={patch(at, w.place.id === chosen ? 23 : 19)}
-                fill={COLOURS[w.level]} fillOpacity="0.75" stroke="#000" strokeWidth={w.place.id === chosen ? 2.5 : 1.2} strokeLinejoin="round"
-                role="button" tabIndex="0" aria-label={`${w.place.name}: ${w.title}`} onClick={select}
+              <path
+                key={key} className="vs-area" d={d} fillRule="evenodd"
+                fill={COLOURS[w.level]} fillOpacity={key === chosen ? 0.9 : 0.6} stroke="#000" strokeWidth={key === chosen ? 2.2 : 0.8} strokeLinejoin="round"
+                role="button" tabIndex="0" aria-label={`${w.area}: ${w.title}`} onClick={select}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select() } }}
               />
             )

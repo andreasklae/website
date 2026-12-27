@@ -14,6 +14,27 @@ export function norwayOffset(ms) {
   return ms >= lastSunday(year, 2) + 3_600_000 && ms < lastSunday(year, 9) + 3_600_000 ? 2 : 1
 }
 
+const zones = new Map()
+/** Hours ahead of UTC in a time zone at a moment. India and others are half an hour off the rest. */
+export function offsetOf(zone = 'Europe/Oslo', ms) {
+  if (zone === 'Europe/Oslo') return norwayOffset(ms)
+  const quarter = Math.floor(ms / 900_000) * 900_000
+  try {
+    if (!zones.has(zone)) {
+      zones.set(zone, new Intl.DateTimeFormat('en-GB', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }))
+    }
+    const at = Object.fromEntries(zones.get(zone).formatToParts(quarter).map((p) => [p.type, Number(p.value)]))
+    return (Date.UTC(at.year, at.month - 1, at.day, at.hour, at.minute) - quarter) / 3_600_000
+  } catch {
+    return 0
+  }
+}
+
+/** The calendar day at a place, counted from 1970, that a moment falls on. */
+export const dayAt = (place, ms) => Math.floor((ms + offsetOf(place.tz, ms) * 3_600_000) / DAY_MS)
+/** The hour of the clock there, from 0 up to 24. */
+export const clockAt = (place, ms) => (((ms / 3_600_000 + offsetOf(place.tz, ms)) % 24) + 24) % 24
+
 function solar(ms) {
   const t = (ms / DAY_MS + 2440587.5 - 2451545) / 36525
   const l = (280.46646 + t * (36000.76983 + t * 0.0003032)) % 360
@@ -42,7 +63,7 @@ export function elevation(place, ms) {
 }
 
 /**
- * Rise and set on one day, as hours of Norwegian clock time, and how long the sun is up.
+ * Rise and set on one day, as hours of the clock at the place, and how long the sun is up.
  * `kind` is 'midnight' when it never sets and 'polar' when it never rises.
  */
 export function sunTimes(place, day) {
@@ -53,6 +74,6 @@ export function sunTimes(place, day) {
   if (cos < -1) return { kind: 'midnight', rise: null, set: null, hours: 24 }
   if (cos > 1) return { kind: 'polar', rise: null, set: null, hours: 0 }
   const half = Math.acos(cos) / RAD / 15
-  const noon = (720 - 4 * place.lon - eot) / 60 + norwayOffset(noonMs)
+  const noon = (720 - 4 * place.lon - eot) / 60 + offsetOf(place.tz, noonMs)
   return { kind: 'normal', rise: (noon - half + 24) % 24, set: (noon + half) % 24, hours: half * 2 }
 }

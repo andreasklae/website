@@ -1,34 +1,29 @@
 // What is remembered between visits. Storage may be blocked or full of something else.
-import { MAX_AGE, MIN_AGE } from './advice.js'
-import { placeById } from './places.js'
+import { isPlace, placeById } from './places.js'
 
-const KEY = 'klabos-varsmart-2'
+const KEY = 'klabos-varsmart-3'
 export const BACKGROUNDS = ['sky', 'flowers', 'glitter', 'neutral']
-const DEFAULTS = { place: 'baerum', favourites: ['baerum', 'oslo', 'berlin', 'rotterdam'], age: 20, hobbies: [], background: 'sky' }
+const FIRST = ['baerum', 'oslo', 'berlin', 'rotterdam'].map(placeById)
 
+/** `welcomed` is whether the question about the position has been answered, one way or the other. */
 function clean(saved) {
-  const s = { ...DEFAULTS, ...saved }
+  const s = saved ?? {}
+  const favourites = Array.isArray(s.favourites) ? s.favourites.filter(isPlace) : FIRST
   return {
-    place: placeById(s.place) ? s.place : DEFAULTS.place,
-    favourites: Array.isArray(s.favourites) ? [...new Set(s.favourites.filter(placeById))] : DEFAULTS.favourites,
-    age: Number.isInteger(s.age) && s.age >= MIN_AGE && s.age <= MAX_AGE ? s.age : DEFAULTS.age,
-    hobbies: Array.isArray(s.hobbies) ? s.hobbies.filter((h) => typeof h === 'string' && h.trim()).slice(0, 8) : [],
-    background: BACKGROUNDS.includes(s.background) ? s.background : DEFAULTS.background,
+    welcomed: s.welcomed === true,
+    place: isPlace(s.place) ? s.place : FIRST[0],
+    favourites: favourites.filter((p, i) => favourites.findIndex((o) => o.id === p.id) === i).slice(0, 20),
+    background: BACKGROUNDS.includes(s.background) ? s.background : 'sky',
   }
 }
 
-export function load() {
-  try {
-    return clean(JSON.parse(localStorage.getItem(KEY)))
-  } catch {
-    return clean()
-  }
+/** Read and write one thing in the browser's storage, which may refuse both. */
+export function recall(key) {
+  try { return JSON.parse(localStorage.getItem(key)) } catch { return null }
+}
+export function keep(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)) } catch { /* Without storage the app simply forgets. */ }
 }
 
-export function save(state) {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(state))
-  } catch {
-    // Without storage the app simply forgets.
-  }
-}
+export const load = () => clean(recall(KEY))
+export const save = (state) => keep(KEY, state)

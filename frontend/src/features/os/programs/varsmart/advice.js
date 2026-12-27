@@ -1,126 +1,128 @@
-// Mr. Praktisk's side of the conversation. The original sent the weather, age, hobbies and
-// warnings to a language model; here the same things pick from written lines instead.
-import { COMING_LINES, DANGER, DANGER_INDOOR, DAY_OPENERS, EXTRAS, GREETINGS, HOBBIES, SAFETY, TIPS, WARNING_LINES, WEATHER, WEEK_HOBBY, WEEK_NO_HOBBY, WEEK_OPENERS } from './lines.js'
-import { norwayDay } from './weather.js'
+// Mr. Praktisk's side of the conversation. The original sent the weather to a language model; here
+// he works out what is going on (reading.js) and puts his sentences together from written lines, each
+// kind of which keeps to its own subject, so that any of them can stand together.
+import { hourTime } from './format.js'
+import { CARE, COMING, MIDNIGHT, MORE, POLAR, SERIOUS, WARNING_COMING, WARNING_NOW } from './lines/serious.js'
+import { SITUATIONS } from './lines/situations.js'
+import { CHANGES, GREETINGS, REMARKS, WEAR } from './lines/talk.js'
+import { changesOf, dangerOf, momentOf, situationOf, wearOf } from './reading.js'
+import { dayAt } from './sun.js'
 
-export const MIN_AGE = 13
-export const MAX_AGE = 25
+const HOUR_MS = 3_600_000
+const KINDS = { ...SITUATIONS, ...MORE }
+const TURNS = { ...CHANGES, ...COMING }
 
-export const ageGroup = (age) => (age <= 15 ? 'young' : age <= 19 ? 'teen' : age <= 24 ? 'student' : 'adult')
-
-/** The line for this turn. Turns that follow each other never get the same one. */
-const pick = (pool, turn) => pool[((turn % pool.length) + pool.length) % pool.length]
-
+const hash = (text) => [...text].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+/** The line for this turn. Turns that follow each other never get the same one of a pool. */
+const pick = (pool, turn, key = '') => pool[(turn + hash(key)) % pool.length]
 const fill = (line, words) => line.replace(/\{(\w+)\}/g, (_, key) => words[key])
-const capital = (text) => text[0].toUpperCase() + text.slice(1)
+/** One degree, either side of nought, is not degrees. */
+const proper = (text) => text.replace(/(^|[^\d.])(-?1) degrees/g, '$1$2 degree')
+const whole = (t) => Math.round(t) + 0
 
-export function conditionOf(hour, warnings = []) {
-  if (hour.wind >= 17 || warnings.some((w) => w.type === 'wind' && w.level !== 'yellow')) return 'storm'
-  if (hour.thunder) return 'thunder'
-  if (warnings.some((w) => w.type === 'ice')) return 'ice'
-  if (hour.rain > 2.5 && hour.kind === 'rain') return 'heavyrain'
-  if (hour.rain) return hour.kind === 'snow' ? 'snow' : 'rain'
-  const t = hour.temp
-  return t <= -8 ? 'freezing' : t < 3 ? 'cold' : t < 11 ? 'cool' : t < 18 ? 'mild' : t < 24 ? 'warm' : 'hot'
+/** When an hour is, seen from another one: "within the hour", "around 16:00", "around 07:00 tomorrow". */
+function whenOf(place, at, now) {
+  if (at.hour <= now.hour + 1) return 'within the hour'
+  const days = dayAt(place, at.hour * HOUR_MS) - dayAt(place, now.hour * HOUR_MS)
+  return `around ${hourTime(at.clock)}${days ? ' tomorrow' : ''}`
 }
 
-const DANGEROUS = ['storm', 'thunder']
-
-const kindOf = (hobby) => HOBBIES.find((h) => h.match.test(hobby))
-const hobbyWords = (hobby) => ({ hobby: hobby.toLowerCase(), Hobby: capital(hobby.toLowerCase()) })
-
-/** Whether the weather suits a hobby, for an hour or a whole day. */
-function suits(kind, { temp, rain, wind }, sun) {
-  if (kind.snow) return temp <= 1 && wind < 10 && sun !== 'midnight'
-  if (kind.indoor) return !rain && wind < 10 && temp >= 8
-  return !rain && wind < 10 && temp >= (kind.water ? 6 : kind.grip ? 4 : -8)
+function warningLine(warning, place, now, turn) {
+  const days = dayAt(place, warning.from * HOUR_MS) - dayAt(place, now.hour * HOUR_MS)
+  const going = warning.from <= now.hour + 1
+  return fill(pick(going ? WARNING_NOW : WARNING_COMING, turn), {
+    level: warning.level, title: warning.title.toLowerCase(), when: days <= 0 ? 'later today' : days === 1 ? 'tomorrow' : 'in a couple of days',
+  })
 }
 
-function hobbyLine(hobby, hour, condition, sun, turn, brewing) {
-  const kind = kindOf(hobby)
-  const danger = DANGEROUS.includes(condition) || (brewing && !kind.indoor) || (condition === 'ice' && (kind.grip || kind.snow))
-    || (kind.water && (hour.wind >= 11 || condition === 'heavyrain' || condition === 'ice'))
-  const fine = condition !== 'ice' && suits(kind, hour, sun.kind)
-  const pool = danger ? (kind.indoor ? DANGER_INDOOR : DANGER) : fine ? kind.good : kind.poor
-  return fill(pick(pool, turn), hobbyWords(hobby))
-}
+/**
+ * The big bubble: a hello now and then, the weather, what is coming, and what to do about it.
+ * `date` is the visitor's own time, which is not that of a place on the other side of the world.
+ */
+export function adviseNow({ place, forecast, warnings, turn, date }) {
+  const { now, next24, sun } = forecast
+  const here = warnings.filter((w) => !w.km && w.from <= now.hour + 48)
+  const icy = here.some((w) => w.type === 'ice' && w.from <= now.hour)
+  const danger = dangerOf(now, icy)
+  const { greeting, remark } = momentOf(date)
+  // Small talk goes by the visitor's clock, and is left out where it is quite another time of day.
+  const apart = Math.abs(now.clock - date.getHours() - date.getMinutes() / 60)
+  const together = Math.min(apart, 24 - apart) <= 2.5
+  const words = { place: place.name, temp: whole(now.temp) }
+  const kind = situationOf(now)
+  const say = (pool, key, more) => fill(pick(pool[key], turn, key), { ...words, ...more })
 
-/** The big bubble: the weather now, any warning, and something about you. */
-export function adviseNow({ place, forecast, warnings, age, hobbies, turn }) {
-  const hour = forecast.now
-  const group = ageGroup(age)
-  // Only what is going on now decides what the weather "is"; the rest is a heads-up.
-  const condition = conditionOf(hour, warnings.filter((w) => w.from <= hour.hour))
-  const brewing = warnings.some((w) => w.level !== 'yellow' && w.from <= hour.hour + 6)
-  const words = { place: place.name, temp: Math.round(hour.temp) + 0 }
-  const parts = [pick(GREETINGS[group], turn), fill(pick(WEATHER[condition], turn), words)]
+  const changes = changesOf(next24)
+  // The most important first, and the next one when he is asked again.
+  const change = changes.length ? changes[turn % Math.min(2, changes.length)] : null
+  const told = change && say(TURNS, change.key, { when: whenOf(place, change.at, now), low: whole(change.at.temp), high: whole(change.at.temp) })
+  const light = sun.kind === 'polar' ? pick(POLAR, turn) : sun.kind === 'midnight' ? pick(MIDNIGHT, turn) : null
 
-  const warning = warnings[0]
-  if (warning) {
-    const days = norwayDay(warning.from * 3_600_000) - norwayDay(hour.hour * 3_600_000)
-    const lines = warning.from <= hour.hour ? WARNING_LINES : COMING_LINES
-    parts.push(fill(pick(lines, turn), { level: warning.level, title: warning.title.toLowerCase(), when: days ? (days === 1 ? 'tomorrow' : 'in a couple of days') : 'later today' }))
+  const parts = []
+  if (danger) {
+    parts.push(say(SERIOUS, danger), here.length ? warningLine(here[0], place, now, turn) : told, say(CARE, danger))
+  } else {
+    if (together && turn % 3 === 0) parts.push(say(GREETINGS, greeting))
+    parts.push(say(KINDS, kind), here.length ? warningLine(here[0], place, now, turn) : told ?? light)
+    // Dressed for the rain that is nearly here, rather than for the hour before it.
+    const dress = change && /Starts$/.test(change.key) && change.at.hour <= now.hour + 4 ? change.at : now
+    parts.push(say(WEAR, wearOf(dress, turn % 3 === 1)))
+    if (together && remark && !here.length && (!told || turn % 3 === 2)) parts.push(say(REMARKS, remark))
   }
-  else {
-    const extra = hour.wind >= 9 && !DANGEROUS.includes(condition) ? 'windy'
-      : hour.fog ? 'fog' : forecast.sun.kind === 'polar' ? 'dark' : forecast.sun.kind === 'midnight' ? 'midnight' : null
-    if (extra) parts.push(pick(EXTRAS[extra], turn))
-  }
-  const tips = DANGEROUS.includes(condition) || condition === 'ice' ? SAFETY : TIPS[group]
-  parts.push(hobbies.length ? hobbyLine(pick(hobbies, turn), hour, condition, forecast.sun, turn, brewing) : pick(tips, turn))
-  return parts.join(' ')
+  return proper(parts.filter(Boolean).join(' '))
 }
 
-const clockText = (hour) => `${String(hour.clock).padStart(2, '0')}:00`
+const DAY_OPENERS = ['The short version:', 'Here is how it unfolds:', 'The next 24 hours:', 'So, here’s the plan the sky has made:']
+const WEEK_OPENERS = ['The week ahead:', 'For your calendar:', 'Looking further ahead:', 'The week in a nutshell:']
 
 /** How the next 24 hours develop. */
-export function adviseDay({ forecast, warnings, age, turn }) {
+export function adviseDay({ place, forecast, warnings, turn }) {
   const hours = forecast.next24
-  const temps = hours.map((h) => h.temp)
-  const high = Math.max(...temps)
-  const low = Math.min(...temps)
-  const warmest = hours[temps.indexOf(high)]
-  const coldest = hours[temps.indexOf(low)]
-  const wet = hours.filter((h) => h.rain)
-  const what = wet.some((h) => h.kind === 'rain') ? 'rain' : wet[0]?.kind
-  const falls = !wet.length ? pick(['It stays dry all the way.', 'Not a drop in sight.'], turn)
-    : hours[0].rain ? pick([`Some ${what} now, on and off for about ${wet.length} hours in all.`, `The ${what} is already here, ${wet.length} wet hours ahead.`], turn)
-      : pick([`Expect ${what} from around ${clockText(wet[0])}.`, `The ${what} rolls in about ${clockText(wet[0])}.`], turn)
+  const warmest = hours.reduce((a, b) => (b.temp > a.temp ? b : a))
+  const coldest = hours.reduce((a, b) => (b.temp < a.temp ? b : a))
+  const [high, low] = [whole(warmest.temp), whole(coldest.temp)]
+  const at = (h) => (h === hours[0] ? 'now' : whenOf(place, h, hours[0]))
+  const wet = hours.filter((h) => h.rain >= 0.1)
+  const what = wet.length && wet.every((h) => h.kind === wet[0].kind) ? wet[0].kind : 'rain and snow'
+  const count = `${wet.length} ${wet.length === 1 ? 'hour' : 'hours'}`
+  const falls = !wet.length ? pick(['It stays dry all the way.', 'Not a drop in sight.', 'Nothing falls from the sky.'], turn)
+    : wet[0] === hours[0] ? pick([`There is ${what} now, on and off for ${count} in all.`, `It has begun already, with ${count} of ${what} in all.`], turn)
+      : pick([`Expect ${what} ${at(wet[0])}, ${count} of it in all.`, `Look out for ${what} ${at(wet[0])}.`], turn)
   const range = high - low < 2
-    ? pick([`Steady, around ${Math.round(high) + 0} degrees.`, `Hardly any change, about ${Math.round(high) + 0} degrees.`], turn)
-    : pick([`From ${Math.round(low) + 0} degrees at ${clockText(coldest)} to ${Math.round(high) + 0} at ${clockText(warmest)}.`,
-        `Warmest at ${clockText(warmest)} with ${Math.round(high) + 0}, coolest ${Math.round(low) + 0} at ${clockText(coldest)}.`], turn)
-  const windiest = Math.max(...hours.map((h) => h.wind))
-  const risk = windiest >= 17 || warnings.some((w) => w.level !== 'yellow')
-    ? pick(['Rough spells ahead, so plan to stay close to home.', 'Keep an eye on the warnings before heading out.'], turn)
-    : ''
-  return [pick(DAY_OPENERS[ageGroup(age)], turn), range, falls, risk].filter(Boolean).join(' ')
+    ? pick([`Steady, about ${high} degrees throughout.`, `Hardly any change, about ${high} degrees.`], turn)
+    : pick([`Between ${low} degrees ${at(coldest)} and ${high} ${at(warmest)}.`, `Warmest ${at(warmest)} with ${high} degrees, coldest ${at(coldest)} with ${low}.`], turn)
+  const windiest = hours.reduce((a, b) => (b.wind > a.wind ? b : a))
+  const rough = windiest.wind >= 17 || warnings.some((w) => !w.km && w.level !== 'yellow' && w.from < hours[0].hour + 24)
+    ? pick(['There are rough spells ahead, so stay close to home.', 'Read the warnings before you head out.'], turn)
+    : windiest.wind >= 10 ? pick([`The wind peaks ${at(windiest)}.`, `It blows most ${at(windiest)}.`], turn)
+      : high > 0 && low <= -1 && wet.some((h) => h.kind !== 'snow') ? pick(['It goes below freezing, so mind the ice.', 'Wet ground may freeze, so tread carefully.'], turn) : ''
+  return proper([pick(DAY_OPENERS, turn), range, falls, rough].filter(Boolean).join(' '))
 }
 
 /** Days are named by the caller, which knows today from the rest. */
-export function adviseWeek({ forecast, dayName, age, hobbies, turn }) {
-  const days = forecast.week
-  // Nicest: dry, calm and, for Norway, the warmer the better.
-  const score = (d) => d.high - d.rain * 2 - d.wind
+export function adviseWeek({ forecast, dayName, turn }) {
+  // The last hours of a day are not a day to recommend.
+  const [first, ...rest] = forecast.week
+  const days = first.hours.reduce((sum, h) => sum + (h.span ?? 1), 0) < 6 && rest.length ? rest : forecast.week
+  // Nicest: dry, calm, and neither cold nor roasting.
+  const score = (d) => -Math.abs(d.high - 22) - Math.min(d.rain, 12) * 1.5 - d.wind
   const best = days.reduce((a, b) => (score(b) > score(a) ? b : a))
   const worst = days.reduce((a, b) => (score(b) < score(a) ? b : a))
+  const name = (d) => dayName(d.day)
   const dry = days.filter((d) => d.rain < 0.5).length
-  const when = dayName(days.indexOf(best))
-  const rough = best.wind >= 14
-  const parts = [
-    pick(WEEK_OPENERS[ageGroup(age)], turn),
-    dry >= 5 ? pick(['Mostly dry.', 'Precious little rain.'], turn) : dry <= 2
-      ? pick(['Keep the rain gear handy.', 'Plenty of wet days.'], turn)
-      : pick([`A mixed bag with ${dry} dry days.`, `${dry} dry days out of seven.`], turn),
-    pick([`${when} looks nicest`, `Your best bet is ${when}`], turn) + pick([`, and ${dayName(days.indexOf(worst))} is the grumpy one.`, `; go easy on ${dayName(days.indexOf(worst))}.`], turn),
-  ]
-  if (rough) parts.push(pick(['Even then it blows hard, so check the warnings.', 'It’s a windy week, so stay sheltered.'], turn))
-  else if (hobbies.length) {
-    const hobby = pick(hobbies, turn)
-    const kind = kindOf(hobby)
-    const words = { ...hobbyWords(hobby), day: kind.indoor ? dayName(days.indexOf(worst)) : when }
-    const fine = kind.indoor || suits(kind, { temp: best.high, rain: best.rain >= 2, wind: best.wind }, forecast.sun.kind)
-    parts.push(fill(pick(fine ? WEEK_HOBBY : WEEK_NO_HOBBY, turn), words))
-  } else parts.push(pick(TIPS[ageGroup(age)], turn + 1))
-  return parts.join(' ')
+  const mean = (list) => list.reduce((sum, d) => sum + d.high, 0) / list.length
+  const turnOf = mean(days.slice(-3)) - mean(days.slice(0, 3))
+  // 1970 began on a Thursday, so Saturdays are 2 and Sundays 3 days into its weeks.
+  const weekend = days.filter((d) => d.day % 7 === 2 || d.day % 7 === 3)
+  return [
+    pick(WEEK_OPENERS, turn),
+    dry >= days.length - 1 ? pick(['mostly dry.', 'nearly every day is dry.'], turn) : dry <= 2
+      ? pick(['keep the rain gear handy.', 'plenty of wet days.'], turn)
+      : pick([`a mixed bag with ${dry} dry days.`, `${dry} dry days out of ${days.length}.`], turn),
+    best === worst || score(best) - score(worst) < 3 ? pick(['One day is much like the next.', 'There is little to choose between the days.'], turn)
+      : pick([`Your best bet is ${name(best)}, and ${name(worst)} is the grumpy one.`, `The nicest day looks to be ${name(best)}; expect less of ${name(worst)}.`], turn),
+    Math.abs(turnOf) >= 3 ? pick(turnOf > 0 ? ['It grows milder as the week goes on.', 'The thermometer is climbing.'] : ['It grows colder as the week goes on.', 'The thermometer is on its way down.'], turn) : '',
+    weekend.length === 2 && Math.abs(turnOf) < 3 ? (weekend.every((d) => d.rain < 0.5) ? pick(['The weekend stays dry.', 'Saturday and Sunday are both dry.'], turn)
+      : weekend.every((d) => d.rain >= 2) ? pick(['The weekend is a wet one, so plan something indoors.', 'Both Saturday and Sunday look wet.'], turn) : '') : '',
+  ].filter(Boolean).join(' ')
 }

@@ -5,7 +5,7 @@ import Icon from './Icon'
 /** One warning, folded up until asked for. */
 export default function Warning({ warning, near, solid, startOpen = false }) {
   const [open, setOpen] = useState(startOpen)
-  const { level, title, place, km, from, to, text, advice } = warning
+  const { level, title, area, km, from, to, text, advice } = warning
   return (
     <article className={solid ? `vs-warning vs-solid vs-${level}` : 'vs-warning vs-glass'}>
       <button type="button" className="vs-warning-head" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -15,13 +15,14 @@ export default function Warning({ warning, near, solid, startOpen = false }) {
       </button>
       {open ? (
         <div className="vs-warning-body">
-          <h3>{title}, {place.name}</h3>
-          {near && <p className="vs-bold">{km} km from {near}</p>}
+          <h3>{title}, {area}</h3>
+          {near && <p className="vs-bold">{km ? `${km} km from ${near}` : `Covers ${near}`}</p>}
           <p className="vs-bold">From {dateTime(from * 3_600_000)} to {dateTime(to * 3_600_000)}</p>
-          <p>{advice} {text}</p>
+          <p>{text}</p>
+          {advice && <p className="vs-advice">{advice}</p>}
         </div>
       ) : (
-        <p className="vs-warning-short">{title}, {place.name}</p>
+        <p className="vs-warning-short">{title}, {area}</p>
       )}
     </article>
   )

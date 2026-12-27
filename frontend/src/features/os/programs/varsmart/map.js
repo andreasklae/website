@@ -10,7 +10,7 @@ const MAINLAND = [
 ]
 
 // Roughly equal distances both ways at Norwegian latitudes.
-export const project = ({ lat, lon }) => [Math.round((lon - 3) * 10), Math.round((72 - lat) * 24)]
+export const project = ({ lat, lon }) => [Math.round((lon - 3) * 100) / 10, Math.round((72 - lat) * 240) / 10]
 
 export const MAP_SIZE = [290, 360]
 export const OUTLINE = `M${MAINLAND.map(([lon, lat]) => project({ lat, lon }).join(' ')).join('L')}Z`

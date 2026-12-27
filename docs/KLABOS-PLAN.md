@@ -51,3 +51,27 @@ development it is also at `/os`, on a page of its own.
 - The stops on the train to Berlin (Gothenburg, Copenhagen, Hamburg) and the look of the
   university building there are invented.
 - Not tested: Safari, Firefox, touch, screen readers, VærSmart with reduced motion.
+
+## VærSmart with real weather (2026-12-27)
+
+Andreas asked for it to work, everywhere in the world, without a server and without keys.
+
+| What | From | Terms that matter |
+|---|---|---|
+| Forecast, worldwide | MET Norway, Locationforecast 2.0 | [Terms](https://api.met.no/doc/TermsOfService), read 2026-12-27 and accepted by Andreas: credit (CC BY 4.0), never ask before `Expires`, no extra headers, direct use only for low-traffic sites. Much traffic means a caching server in between. The CORS rules are "under review" there, so look again before publishing |
+| Warnings, Norway only | MET Norway, MetAlerts 2.0 | The same |
+| Place search, worldwide | Open-Meteo geocoding, names from GeoNames | [Free for non-commercial use](https://open-meteo.com/en/terms), under 10 000 calls a day |
+| Name of the visitor's position | BigDataCloud, client-side reverse geocoding | [Only for the visitor's own, present position](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api), asked from their browser |
+
+- The app first asks for the position, on a welcome page as the original did. "Not now" is
+  remembered. Nothing is fetched before that is answered, and positions are rounded to 0.01°.
+- When a service is down: the last real forecast while it still reaches 24 hours ahead, and says
+  how old it is; after that the invented weather, marked as a demo. Invented warnings only ever
+  go with invented weather.
+- Mr. Praktisk: `reading.js` works out the kind of weather, danger, clothing and what changes
+  within 12 hours; `advice.js` joins lines from `lines/`. Each pool keeps to one subject, which
+  is what lets any of them stand together, and a test sweeps the kinds of weather for
+  contradictions. Haiku wrote `situations.js` and `talk.js`, read through and corrected;
+  `serious.js`, about dangerous weather, was written by hand. Age and hobbies are gone.
+- Not tested: a browser's real question about the position (it was stood in for), Safari,
+  Firefox, and the published site's own address against these services.

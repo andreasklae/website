@@ -1,9 +1,11 @@
-// Warnings are read off the same forecasts as everything else, as far as two days ahead.
+// Invented warnings to go with the invented weather. They are read off the same forecasts as everything else, as far as two days ahead.
 import { PLACES, distanceKm } from './places.js'
 import { forecast } from './weather.js'
 
 export const LEVELS = ['yellow', 'orange', 'red']
 export const NEARBY_KM = 120
+/** How far outside its area a real warning is still worth a mention. */
+const EDGE_KM = 40
 
 const most = (hours, of) => Math.max(...hours.map(of))
 const least = (hours, of) => Math.min(...hours.map(of))
@@ -20,7 +22,7 @@ export function warningsFor(place, ms) {
   const hours = week.slice(0, 3).flatMap((d) => d.hours).filter((h) => h.hour >= nowHour && h.hour < nowHour + 48)
   const found = []
   const add = (type, level, range, title, text, advice) => {
-    if (range) found.push({ id: `${place.id}-${type}`, type, level, place, from: range[0], to: range[1], title, text, advice })
+    if (range) found.push({ id: `${place.id}-${type}`, type, level, place, area: place.name, from: range[0], to: range[1], title, text, advice })
   }
 
   const wind = most(hours, (h) => h.wind)
@@ -43,10 +45,29 @@ export function warningsFor(place, ms) {
   return found.sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level))
 }
 
+/** Kilometres from a place to an area on land or sea, 0 inside it. Rings are lists of [longitude, latitude]. */
+export function kmToArea(place, rings) {
+  const kx = 111.3 * Math.cos((place.lat * Math.PI) / 180)
+  let inside = false
+  let best = Infinity
+  for (const ring of rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [ax, ay] = [(ring[j][0] - place.lon) * kx, (ring[j][1] - place.lat) * 111.3]
+      const [bx, by] = [(ring[i][0] - place.lon) * kx, (ring[i][1] - place.lat) * 111.3]
+      if (ay > 0 !== by > 0 && ax + ((0 - ay) * (bx - ax)) / (by - ay) > 0) inside = !inside
+      const long = (bx - ax) ** 2 + (by - ay) ** 2
+      const t = long ? Math.min(1, Math.max(0, -(ax * (bx - ax) + ay * (by - ay)) / long)) : 0
+      best = Math.min(best, Math.hypot(ax + t * (bx - ax), ay + t * (by - ay)))
+    }
+  }
+  return inside ? 0 : Math.max(1, Math.round(best))
+}
+
 /** The whole country, worst first. */
 export const allWarnings = (ms) => PLACES.filter((p) => !p.abroad).flatMap((p) => warningsFor(p, ms)).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level))
 
-export const warningsNear = (place, all) => all
-  .map((w) => ({ ...w, km: distanceKm(place, w.place) }))
-  .filter((w) => w.km <= NEARBY_KM)
+/** `rings` are what a real warning covers; an invented one has a place instead. */
+export const warningsNear = (place, all) => (place.abroad ? [] : all)
+  .map((w) => ({ ...w, km: w.rings ? kmToArea(place, w.rings) : distanceKm(place, w.place) }))
+  .filter((w) => w.km <= (w.rings ? EDGE_KM : NEARBY_KM))
   .sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) || a.km - b.km)

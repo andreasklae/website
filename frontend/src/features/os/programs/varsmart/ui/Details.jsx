@@ -1,6 +1,6 @@
 import { img } from '../assets'
 import { hourTime, windName } from '../format'
-import { norwayOffset } from '../sun'
+import { clockAt } from '../sun'
 
 const RAIN_WORDS = { rain: ['Rain', 'It’s raining', 'rain'], snow: ['Snow', 'It’s snowing', 'snow'], sleet: ['Sleet', 'It’s sleeting', 'sleet'] }
 
@@ -18,8 +18,8 @@ function Rain({ hour }) {
   )
 }
 
-function Sun({ sun, now }) {
-  const clock = (((now / 3_600_000 + norwayOffset(now)) % 24) + 24) % 24
+function Sun({ sun, now, place }) {
+  const clock = clockAt(place, now)
   const rising = sun.kind === 'normal' && (clock < sun.rise || clock > sun.set)
   const [icon, label, figure] = sun.kind === 'polar' ? ['sunset', 'Polar night', 'No sunrise']
     : sun.kind === 'midnight' ? ['sunrise', 'Midnight sun', 'No sunset']
@@ -59,7 +59,7 @@ export default function Details({ forecast, now }) {
   return (
     <div className="vs-details">
       <Rain hour={forecast.now} />
-      <Sun sun={forecast.sun} now={now} />
+      <Sun sun={forecast.sun} now={now} place={forecast.place} />
       <Wind hour={forecast.now} />
     </div>
   )

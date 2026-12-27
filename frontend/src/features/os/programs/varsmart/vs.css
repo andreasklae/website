@@ -143,7 +143,7 @@
 .vs-search li { display: flex; align-items: center; gap: 6px; padding-right: 10px; background: #f3f3f4; border-radius: 16px; }
 .kos .vs-result { flex: 1; flex-direction: column; align-items: flex-start; padding: 10px 16px; border-radius: 16px; }
 .vs-result strong { font-size: 20px; font-weight: 400; }
-.vs-result small { font-size: 12px; color: #444; }
+.vs-result small { font-size: 12px; color: #444; text-align: left; }
 .kos .vs-mark { width: 44px; height: 44px; border-radius: 12px; background: #e3e3e6; }
 .vs-search li.vs-none { padding: 16px; justify-content: center; }
 
@@ -166,18 +166,34 @@
 .kos .vs-box h2 { font-size: 18px; }
 .vs-box h2 + p { font-size: 12px; margin-top: -6px; }
 .kos .vs-box h3 { font-size: 16px; border-bottom: 1px solid #000; }
-.kos .vs-box input[type='range'] { width: 100%; height: 30px; margin: 0; accent-color: #000; cursor: var(--hand); }
-.vs-box form { display: flex; gap: 8px; }
-.kos .vs-box input:not([type='range']) { flex: 1; min-width: 0; height: 48px; padding: 0 12px; border: 1px solid #777; border-radius: 6px; background: #fff; color: #111; font: inherit; font-size: 17px; }
-.kos .vs-box form button { padding: 0 18px; border-radius: 10px; background: #111; color: #fff; }
-.kos .vs-box form button:disabled { background: #767676; cursor: var(--arrow); }
-.vs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.kos .vs-chip { gap: 4px; min-height: 36px; padding: 4px 10px; border-radius: 8px; background: #fb7b7b; }
-.kos .vs-chip.vs-idea { background: #fff; border: 1px dashed #777; font-size: 13px; }
 .vs-backgrounds { display: flex; gap: 10px; overflow-x: auto; padding: 4px; }
 .kos .vs-backgrounds button { flex: none; width: 96px; height: 160px; border-radius: 14px; background-size: cover; background-position: center; box-shadow: 0 0 0 1px #0002; }
 .kos .vs-backgrounds button[aria-pressed='true'] { box-shadow: 0 0 0 4px #1010e0; }
 .vs-about p { font-size: 14px; }
+
+.vs-about a, .vs-credit a { color: #0a3ad0; cursor: var(--hand); }
+
+.vs-source { font-size: 13px; padding: 6px 2px 2px; }
+.vs-demo { margin-top: 4px !important; padding: 7px 10px !important; border-radius: 10px; background: #fff3b0; }
+.vs-credit { padding: 10px 14px; font-size: 12px; text-align: center; }
+.vs-current header p .vs-icon + .vs-icon, .vs-current header p .vs-icon:not(:first-child) { margin-left: 8px; }
+.vs-waiting { align-items: center; padding-top: 130px; }
+.vs-advice { padding-top: 6px !important; }
+.vs-blank { width: 80px; height: 80px; }
+.vs-problem { font-size: 13px; color: #a01000; }
+.vs-note { font-size: 12px; color: #444; }
+.kos .vs-locate { flex: none; gap: 8px; min-height: 44px; border-radius: 12px; background: #e4e9ff; font-size: 16px; }
+
+.vs-welcome { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 34px 22px 20px; text-align: center; }
+.vs-welcome > * { flex: none; }
+.kos .vs-welcome h1 { font-size: 30px; font-weight: 700; }
+.vs-welcome .vs-bubble::after { right: calc(50% - 15px); }
+.vs-welcome .vs-praktisk { margin-top: 8px; }
+.vs-welcome .vs-box { align-items: center; }
+.vs-welcome .vs-box h2 + p { margin-top: 0; font-size: 13px; }
+.kos .vs-pill:disabled { color: inherit; }
+.kos .vs-pill.vs-given { background: #bcffbd; color: #006d03; }
+.kos .vs-later { gap: 2px; padding: 8px 14px; border-radius: 20px; font-size: 15px; }
 
 .vs-nav { flex: none; display: flex; justify-content: space-around; align-items: center; height: 66px; background: #fff; }
 .kos .vs-nav button { width: 62px; height: 52px; border-radius: 16px; color: #333; }

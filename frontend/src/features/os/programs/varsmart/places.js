@@ -1,6 +1,6 @@
-// The places that can be searched. `coast` runs from 0 (deep inland) to 1 (open sea):
+// The places the app knows by itself: the first favourites, and the search when it is offline. `coast` runs from 0 (deep inland) to 1 (open sea):
 // together with latitude and height it is what sets one climate apart from another.
-const p = (id, name, municipality, county, lat, lon, coast, alt) => ({ id, name, municipality, county, lat, lon, coast, alt })
+const p = (id, name, municipality, county, lat, lon, coast, alt) => ({ id, name, region: `${municipality}, ${county}`, lat, lon, coast, alt, tz: 'Europe/Oslo' })
 
 export const PLACES = [
   { ...p('baerum', 'Bærum', 'Bærum', 'Akershus', 59.89, 10.52, 0.32, 60), near: 'oslo' },
@@ -20,8 +20,8 @@ export const PLACES = [
   p('karasjok', 'Karasjok', 'Karasjok', 'Finnmark', 69.47, 25.51, 0, 130),
   p('longyearbyen', 'Longyearbyen', 'Longyearbyen', 'Svalbard', 78.22, 15.65, 0.7, 10),
   // Weather, but no warnings: those are for Norway, as they were in the original.
-  { ...p('berlin', 'Berlin', 'Berlin', 'Germany', 52.52, 13.4, 0.35, 35), abroad: true },
-  { ...p('rotterdam', 'Rotterdam', 'Rotterdam', 'Netherlands', 51.92, 4.48, 0.85, 0), abroad: true },
+  { ...p('berlin', 'Berlin', 'Berlin', 'Germany', 52.52, 13.4, 0.35, 35), region: 'Berlin, Germany', tz: 'Europe/Berlin', abroad: true },
+  { ...p('rotterdam', 'Rotterdam', 'Rotterdam', 'Netherlands', 51.92, 4.48, 0.85, 0), region: 'South Holland, the Netherlands', tz: 'Europe/Amsterdam', abroad: true },
 ]
 
 export const placeById = (id) => PLACES.find((place) => place.id === id)
@@ -34,11 +34,15 @@ export function distanceKm(a, b) {
   return Math.round(12742 * Math.asin(Math.sqrt(h)))
 }
 
+/** Whether something from storage is a place that can be shown. */
+export const isPlace = (p) => Boolean(p) && [p.id, p.name, p.region, p.tz].every((v) => typeof v === 'string')
+  && Number.isFinite(p.lat) && Math.abs(p.lat) <= 90 && Number.isFinite(p.lon) && Math.abs(p.lon) <= 180
+
 /** Lower case without Norwegian letters, so that "tromso" finds Tromsø. */
 const plain = (text) => text.toLowerCase().replaceAll('ø', 'o').replaceAll('å', 'a').replaceAll('æ', 'ae')
 
 export const searchPlaces = (query) => {
   const q = plain(query.trim())
-  return PLACES.filter((place) => plain(`${place.name} ${place.county}`).includes(q))
+  return PLACES.filter((place) => plain(`${place.name} ${place.region}`).includes(q))
     .sort((a, b) => plain(b.name).startsWith(q) - plain(a.name).startsWith(q))
 }
