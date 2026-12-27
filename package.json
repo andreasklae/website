@@ -1,7 +1,7 @@
 {
   "name": "andreas-klaeboe-portfolio",
   "version": "1.0.0",
-  "description": "Modern, bilingual portfolio website for Andreas Klæboe",
+  "description": "Portfolio website for Andreas Klæboe",
   "main": "index.js",
   "scripts": {
     "cv": "node scripts/build-cv.mjs",
@@ -18,8 +18,7 @@
     "portfolio",
     "react",
     "photography",
-    "software-engineering",
-    "bilingual"
+    "software-engineering"
   ],
   "author": "Andreas Klæboe <andreasklaeboe@gmail.com>",
   "license": "MIT",

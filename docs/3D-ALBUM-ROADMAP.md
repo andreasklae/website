@@ -60,6 +60,7 @@ The brief left gaps; these are the calls being made. Flagged so they are easy to
 4. **Postcard text** is the chapter's existing `text` field, trimmed to what fits a
    postcard, with a "read more" affordance for the full text.
 5. Both languages (`en`/`no`) stay supported — text textures re-render on language change.
+   *(Since 2026-12-27 only English is shown, see [NORWEGIAN.md](NORWEGIAN.md).)*
 
 ---
 

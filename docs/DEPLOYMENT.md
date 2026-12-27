@@ -3,11 +3,20 @@
 ## Automatic Deployment
 
 Configured via GitHub Actions to build and deploy on push to `main`/`master`.
-- Node 20, npm cache for speed
+- Node 22, no npm cache
 - Builds the Vite app from `frontend/`
 - Publishes `frontend/dist` to GitHub Pages
 
 Workflow: `.github/workflows/deploy.yml`
+
+## Size
+
+GitHub Pages [allows 1 GB](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+and 10 minutes for a deployment. Measured 2026-12-27, `frontend/public` was 1.3 GB on `main` and
+is 1.57 GB with the photo albums: 930 MB of full-size photographs, 378 MB of project files and
+250 MB of album images. It has been let through so far, which may change without notice. The way
+out is to stop publishing the full-size photographs; the flat gallery still uses them. To measure
+again: `du -sh frontend/public`.
 
 ## Base Path
 - Development: `/` (localhost)

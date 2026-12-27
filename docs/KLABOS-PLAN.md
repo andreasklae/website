@@ -8,7 +8,7 @@ development it is also at `/os`, on a page of its own.
 
 - Made on its own page first, then put in the room.
 - The feel of Windows 95/98, with our own name, logo and icons. 01 for the year Andreas was born.
-- English only, unlike the website.
+- English only.
 - The mouse is an old Windows one whenever it is on the computer (`cursors/`, drawn by
   `scripts/os/cursors.mjs`).
 - Every program stands on the desktop, the browser included. Open ones are in the bar at the
@@ -17,7 +17,8 @@ development it is also at `/os`, on a page of its own.
 - The browser means one thing: back to the website.
 - Projects are in a folder on the desktop, each a program of its own. *(Corrected 2026-12-27:
   they first stood on the desktop itself.)* No live sites inside windows: they may be taken down, and this
-  website should not depend on anything else. Plain links out are kept.
+  website should not depend on anything else. Plain links out are kept. VærSmart does ask others
+  for its weather, and has weather of its own for when they do not answer.
 - Going into the room: zoom out to the computer, then the browser window minimises and the
   desktop shows. Every window draws down to its button in the bar (`lib/shrink.js`).
 - Esc steps away and leaves it on. The power button in the bar turns the screen off.
@@ -26,8 +27,8 @@ development it is also at `/os`, on a page of its own.
   boats), and an 80s driving game. No Snake. A round of ducks is 30 seconds. The driving game
   was too easy: its clock now asks for 169 km/h on average at first and 191 after twenty legs
   (`pace` in `drive/route.js`), and a test drives it at three speeds.
-- VærSmart is a program too, rebuilt from its Kotlin source and pictures, with invented weather
-  and written advice. It asks nothing of any server, and credits the team of six by the names
+- VærSmart is a program too, rebuilt from its Kotlin source and pictures, with real weather
+  since 2026-12-27 (see below) and written advice. It credits the team of six by the names
   in their report. Saved places: Bærum, Oslo, Berlin, Rotterdam. Warnings are for Norway only.
 - Courses are a pixel campus, grouped by subject into six buildings, with Berlin a train ride
   away.
@@ -50,7 +51,8 @@ development it is also at `/os`, on a page of its own.
 - Whether the project list becomes one folder per project, shared with the flat site.
 - The stops on the train to Berlin (Gothenburg, Copenhagen, Hamburg) and the look of the
   university building there are invented.
-- Not tested: Safari, Firefox, touch, screen readers, VærSmart with reduced motion.
+- Not tested: Firefox, touch, screen readers, VærSmart with reduced motion. Andreas tried Safari
+  2026-12-27, and it works.
 
 ## VærSmart with real weather (2026-12-27)
 
@@ -73,8 +75,8 @@ Andreas asked for it to work, everywhere in the world, without a server and with
   is what lets any of them stand together, and a test sweeps the kinds of weather for
   contradictions. Haiku wrote `situations.js` and `talk.js`, read through and corrected;
   `serious.js`, about dangerous weather, was written by hand. Age and hobbies are gone.
-- Not tested: a browser's real question about the position (it was stood in for), Safari,
-  Firefox, and the published site's own address against these services.
+- Not tested: a browser's real question about the position (it was stood in for), Firefox,
+  and the published site's own address against these services.
 
 ## The CV as a document (2026-12-27)
 

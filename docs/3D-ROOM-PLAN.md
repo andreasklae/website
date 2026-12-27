@@ -1,6 +1,7 @@
 # The room: a 3D version of the whole website
 
-**Status: approved 2026-12-26. All six steps are built. Andreas's rounds of review are in §8.**
+**Status: approved 2026-12-26. Built, reviewed and approved
+2026-12-27. The rounds of review are in §8.**
 Builds on the album room described in [3D-ALBUM-ROADMAP.md](3D-ALBUM-ROADMAP.md),
 whose §6 holds the lighting and performance rules that still apply.
 
@@ -120,7 +121,7 @@ says where it belongs and what it is called. In the hand it has a light of its o
 (`Hand.jsx`), since it is well away from the lamp, and the room behind it goes darker.
 
 **The résumé** is typeset from the same Markdown the PDFs are made from
-(`lib/cvPages.js`), so the folder always holds the current CV, in the site's language.
+(`lib/cvPages.js`), so the folder always holds the current CV.
 **The cards** repeat what the CV and the footer say, and a test fails if they differ.
 
 ## 5. What must stay true
@@ -147,7 +148,7 @@ Each step is shown before the next begins.
 
 ## 7. Later, not now
 
-The computer's own operating system with programs; keys that move as you type (the
+Keys that move as you type (the
 keyboard is built with separate keys for it); the thesis pages; a phone on the desk
 for visitors on phones.
 
@@ -277,3 +278,8 @@ the way in is now in parts.
 six pixels on every side. The opening is now made from the picture's own measure, with a dark rim
 of glass between (`RIM` in `lib/screen.js`). The browser is given a smaller size on its way to the
 bar rather than being scaled, and the page in it fades before it is squeezed.
+
+**Before publishing, 2026-12-27.** Andreas tried it all in Safari, and it works. That replaces
+"Not tested: Safari" above. Firefox, Windows and a screen reader are still untried. The website is
+[in English only](NORWEGIAN.md) now, and the switch is a square and a cube. The back of the camera
+was modelled without a photograph.
