@@ -10,10 +10,15 @@
   html {
     scroll-behavior: smooth;
     overflow-x: hidden; /* Prevent horizontal scrolling */
+    /* Matches the inline style in index.html, which paints first. Keeping the
+       two in step means the load never flashes white and the overscroll
+       gutter never does either. */
+    background-color: #0b0a09;
   }
   
   body {
     @apply antialiased;
+    background-color: #0b0a09;
     transition: background-color 800ms ease-in-out;
     overflow-x: hidden; /* Prevent horizontal scrolling */
     max-width: 100vw; /* Ensure body doesn't exceed viewport width */
@@ -200,4 +205,16 @@
   .scrollbar-hide::-webkit-scrollbar { 
     display: none;  /* Safari and Chrome */
   }
+}
+
+/* In the room the page is a picture on a screen, and nothing scrolls. */
+html.in-room {
+  overflow: hidden;
+}
+/* Frosted glass is frosted again for every frame that something behind it moves:
+   measured, it took the way into the room from 60 frames a second to 37. The
+   buttons ease this over 300 ms, while the page has hardly begun to move. */
+html.in-room #root * {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }

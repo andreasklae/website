@@ -405,7 +405,7 @@ const STORY_PHOTOS = {
 function HeroCarousel({ images, title }) {
   const [index, setIndex] = useState(0)
   const [progress, setProgress] = useState(0)
-  const [autoPlay, setAutoPlay] = useState(true)
+  const [autoPlay] = useState(true)
   const touchStartX = useRef(null)
   const previous = () => { setProgress(0); setIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1)) }
   const next = () => { setProgress(0); setIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1)) }
@@ -558,7 +558,6 @@ function ImageStackScroller({ images, title, height = '80vh' }) {
 
   if (!images || images.length === 0) return null
   const idx = Math.floor(pos)
-  const total = Math.max(1, images.length - 1)
   const t = clamp(pos - idx, 0, 1)
   const cur = idx
   const next = Math.min(idx + 1, images.length - 1)
@@ -686,7 +685,6 @@ function StickyImageStack({ images, chapterTitle }) {
 
   if (!images || images.length === 0) return null
   const idx = Math.floor(pos)
-  const total = Math.max(1, images.length - 1)
   const t = clamp(pos - idx, 0, 1)
   const cur = idx
   const nxt = Math.min(idx + 1, images.length - 1)
@@ -763,28 +761,6 @@ function AnimatedIn({ children }) {
       {children}
     </div>
   )
-}
-
-// Best-effort sort by date encoded in filename; fallback to name
-function sortPhotosByNameDate(list = []) {
-  const parse = (src) => {
-    try {
-      const name = String(src).split('/').pop() || ''
-      const m = name.match(/(20\d{2})[-_]?([01]\d)[-_]?([0-3]\d)(?:[-_]?([0-2]\d)([0-5]\d)([0-5]\d))?/)
-      if (!m) return 0
-      const [_, y, mo, d, h = '00', mi = '00', s = '00'] = m
-      const dt = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s))
-      return dt.getTime() || 0
-    } catch { return 0 }
-  }
-  return [...list].sort((a, b) => {
-    const da = parse(a)
-    const db = parse(b)
-    if (da && db) return da - db
-    if (da) return -1
-    if (db) return 1
-    return String(a).localeCompare(String(b))
-  })
 }
 
 // Event-driven, locked body scroll highlights scroller with pinned title
@@ -882,7 +858,6 @@ function ChapterHighlightsScroller({ images, chapterTitle }) {
 
   if (!images || images.length === 0) return null
   const idx = Math.floor(pos)
-  const total = Math.max(1, images.length - 1)
   const t = clamp(pos - idx, 0, 1)
   const cur = idx
   const next = Math.min(idx + 1, images.length - 1)
@@ -934,7 +909,7 @@ function useColumns() {
   return cols
 }
 
-function PreviewGrid({ photos, onOpen, getText, title }) {
+function PreviewGrid({ photos, onOpen, title }) {
   const cols = useColumns()
   const frames = Math.max(2, cols * 2)
   const needsOverlay = photos.length > frames
@@ -976,7 +951,7 @@ const PhotoStory = () => {
   const [story, setStory] = useState(null)
   const [loading, setLoading] = useState(true)
   const [content, setContent] = useState(null)
-  const [contentLoading, setContentLoading] = useState(true)
+  const [, setContentLoading] = useState(true)
   const [showCarousel, setShowCarousel] = useState(false)
   const [carouselData, setCarouselData] = useState({ images: [], title: '' })
 

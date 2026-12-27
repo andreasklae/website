@@ -1,0 +1,52 @@
+name: Checks
+
+# On every pull request, and before every deployment (deploy.yml calls it).
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  fast:
+    name: Lint, tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      # Part of node_modules is in git, from a Mac, and npm then skips what Linux
+      # needs (npm/cli#4828). Without it and the lockfile npm works it out afresh,
+      # as deploy.yml does.
+      - run: rm -rf node_modules frontend/node_modules package-lock.json && npm install --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: npm run lint
+      - run: npm test
+      # Without the photographs: this is to see that the code builds.
+      - run: npm run build:check
+
+  browser:
+    name: Open everything in a browser
+    # Not before a deployment: it is slow without a graphics card, and an urgent
+    # fix should not have to wait for it.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: rm -rf node_modules frontend/node_modules package-lock.json && npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser

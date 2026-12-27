@@ -192,7 +192,7 @@ const SoftwarePage = () => {
 
     // Set up ResizeObserver to watch for changes in individual course cards
     if (typeof ResizeObserver !== 'undefined') {
-      resizeObserver = new ResizeObserver((entries) => {
+      resizeObserver = new ResizeObserver(() => {
         // Only recalculate if we're not already resizing (to avoid conflicts)
         if (!isResizing) {
           recalculateAllHeights()
@@ -228,8 +228,6 @@ const SoftwarePage = () => {
   const applyFilters = (course) => {
     const tags = course.tags[language] || []
     const tagsLower = tags.map(tag => tag.toLowerCase())
-    const courseName = getText(course.name).toLowerCase()
-    const courseCode = course.code.toLowerCase()
     
     // If no filters are selected, show all courses
     if (filters.subjectAreas.length === 0) {

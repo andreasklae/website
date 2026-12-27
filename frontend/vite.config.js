@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
+import { buildAlbums } from './scripts/albums/build.mjs'
 
 // Plugin: Generate a manifest of photography highlights from public folder
 function generateHighlightsManifest() {
@@ -23,10 +24,8 @@ function generateHighlightsManifest() {
     const manifest = files.map((name) => `portfolio/photography/highlights/${name}`)
     const outPath = path.join(outDir, 'photography-highlights.json')
     fs.writeFileSync(outPath, JSON.stringify(manifest, null, 2))
-    // eslint-disable-next-line no-console
     console.log(`[highlights] Manifest updated with ${manifest.length} items`)
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.warn('[highlights] Could not generate manifest:', err?.message || err)
   }
 }
@@ -64,16 +63,38 @@ function HighlightsManifestBuildPlugin() {
   }
 }
 
+// Plugin: compile album layouts + image derivatives from the photography content.
+function AlbumsPlugin() {
+  let built = false
+  const run = async () => {
+    if (built) return
+    built = true
+    try {
+      await buildAlbums({ root: process.cwd(), log: (m) => console.log(m) })
+    } catch (err) {
+      console.warn('[albums] build failed:', err?.message || err)
+    }
+  }
+  return {
+    name: 'build-albums',
+    buildStart: run,
+    configureServer: run,
+  }
+}
+
 // https://vitejs.dev/config/
-export default defineConfig(({ command }) => ({
-  plugins: [react(), HighlightsManifestPlugin(), HighlightsManifestBuildPlugin()],
+export default defineConfig(() => ({
+  plugins: [react(), HighlightsManifestPlugin(), HighlightsManifestBuildPlugin(), AlbumsPlugin()],
   // Serve from root both locally and in production (custom domain)
   // If you later host under a subpath, override via VITE_BASE_URL env.
   base: process.env.VITE_BASE_URL || '/',
   server: {
     host: '0.0.0.0',
     port: 3000,
-    open: true
+    open: true,
+    // Tunnels (cloudflared/ngrok) present their own Host header, which Vite
+    // rejects by default. Only relevant to the dev server.
+    allowedHosts: true,
   },
   build: {
     outDir: 'dist',

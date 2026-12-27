@@ -1,0 +1,123 @@
+/* KlæbOS 01. Everything is scoped to .kos, so nothing here reaches the website. */
+.kos {
+  --face: #c0c0c0; --light: #fff; --shade: #808080; --dark: #000; --blue: #000080;
+  --arrow: image-set(url(./cursors/arrow.png) 1x, url(./cursors/arrow@2x.png) 2x) 0 0, default;
+  --hand: image-set(url(./cursors/hand.png) 1x, url(./cursors/hand@2x.png) 2x) 5 0, pointer;
+  --beam: image-set(url(./cursors/text.png) 1x, url(./cursors/text@2x.png) 2x) 4 8, text;
+  --wait: image-set(url(./cursors/wait.png) 1x, url(./cursors/wait@2x.png) 2x) 6 10, wait;
+  /* Its windows are stacked among themselves, whatever is laid over all of it. */
+  isolation: isolate;
+  position: relative; display: flex; flex-direction: column; overflow: hidden; user-select: none; cursor: var(--arrow);
+  background: #008080; color: #000; text-align: left;
+  font: 13px/1.35 Tahoma, 'MS Sans Serif', Geneva, Verdana, sans-serif; letter-spacing: 0;
+  -webkit-font-smoothing: none;
+}
+.kos * { box-sizing: border-box; }
+.kos button, .kos a { font: inherit; color: inherit; text-decoration: none; }
+/* The computer has a mouse of its own: a hand over what one click works on, a beam over text. */
+.kos button, .kos a, .kos [role='button'], .kos select, .kos summary { cursor: var(--hand); }
+.kos .kos-icon { cursor: var(--arrow); }
+.kos-read, .kos input:not([type='range'], [type='checkbox'], [type='radio']), .kos textarea { cursor: var(--beam); }
+.kos-wait { height: 100%; cursor: var(--wait); }
+.kos-desktop { position: relative; flex: 1; min-height: 0; }
+.kos-brand { position: absolute; right: 18px; bottom: 12px; margin: 0; font: 26px Georgia, serif; color: #ffffff59; }
+.kos-brand i { color: #ffd84a80; }
+
+.kos-icons { position: absolute; inset: 0; display: flex; flex-flow: column wrap; align-content: flex-start; padding: 12px 8px; gap: 8px; }
+.kos-icon { width: 104px; height: 92px; padding: 5px 2px; background: none; border: 0; color: #fff !important; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* Eight in a column, and no more than that: the next one starts a new column. */
+.kos-desktop > .kos-icons { gap: 3px; }
+.kos-desktop > .kos-icons .kos-icon { height: 83px; }
+.kos-icon:focus { outline: none; }
+.kos-icon-image { position: relative; display: block; line-height: 0; }
+.kos-icon-name { padding: 1px 4px; border: 1px solid transparent; text-align: center; }
+/* One click: the name turns blue, and blue is laid over the picture, dot by dot. */
+.kos-icon.is-selected .kos-icon-name { background: var(--blue); border: 1px dotted #ffffb0; }
+.kos-icon.is-selected .kos-icon-image::after {
+  content: ''; position: absolute; inset: 0;
+  background: repeating-conic-gradient(var(--blue) 0 25%, transparent 0 50%) 0 0 / 2px 2px;
+}
+
+/* In a folder the icons run along the rows, black on white. */
+.kos-folder { height: 100%; display: flex; flex-direction: column; gap: 3px; }
+.kos-folder .kos-icons { position: static; flex: 1; min-height: 0; flex-flow: row wrap; overflow-y: auto; background: #fff; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); box-shadow: inset 1px 1px #000; }
+.kos-folder .kos-icon { color: #000 !important; }
+.kos-folder .is-selected { color: #fff !important; }
+.kos-folder p { margin: 0; padding: 1px 6px; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
+
+.kos-window, .kos-bar, .kos-button, .kos-task, .kos-title button {
+  background: var(--face); border: 1px solid; border-color: var(--light) var(--dark) var(--dark) var(--light);
+  box-shadow: inset -1px -1px var(--shade), inset 1px 1px #dfdfdf;
+}
+.kos-button:active, .kos-title button:active, .kos-task[aria-pressed='true'] {
+  border-color: var(--dark) var(--light) var(--light) var(--dark); box-shadow: inset 1px 1px var(--shade);
+}
+.kos-window { transform-origin: 0 0; position: absolute; display: flex; flex-direction: column; padding: 3px; }
+.kos-browser { z-index: 100000; pointer-events: none; overflow: hidden; }
+.kos-browser .kos-body { background: #fff; }
+/* On its way to the bar it is its icon and its name, as its button there is. */
+.kos-browser.is-small .kos-title button { display: none; }
+/* Over the whole screen, its buttons have to keep clear of the round corners. */
+.kos-window.is-maximized > .kos-title { height: 28px; padding: 0 20px; }
+.kos-title { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 2px 0 4px; flex: none; color: #d0d0d0; background: linear-gradient(90deg, #808080, #b5b5b5); touch-action: none; }
+.is-active > .kos-title { color: #fff; background: linear-gradient(90deg, var(--blue), #1084d0); }
+.kos-title span { flex: 1; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kos-title button { width: 18px; height: 16px; padding: 0; color: #000 !important; display: grid; place-items: center; }
+.kos-title i { display: block; font: bold 10px/1 Tahoma, sans-serif; }
+.kos-min { width: 7px; height: 2px; margin-top: 7px; background: #000; }
+.kos-max { width: 10px; height: 9px; border: 1px solid #000; border-top-width: 2px; }
+.kos-restore { width: 7px; height: 6px; border: 1px solid #000; border-top-width: 2px; box-shadow: 2px -2px 0 -1px var(--face), 2px -2px 0 0 #000; }
+.kos-body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+
+.kos-button { display: inline-block; min-width: 84px; padding: 4px 12px; text-align: center; }
+.kos button:focus-visible, .kos a:focus-visible, .kos-read:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
+
+/* In from the ends, where the glass is round. */
+.kos-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 34px 2px; flex: none; font-size: 15px; }
+.kos-task { display: flex; align-items: center; gap: 5px; flex: 0 1 164px; min-width: 0; height: 32px; padding: 0 8px; }
+.kos-task svg { flex: none; }
+.kos-task span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.kos-task[aria-pressed='true'] { font-weight: bold; background: repeating-conic-gradient(#fff 0 25%, var(--face) 0 50%) 0 0 / 2px 2px; }
+.kos-tray { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
+
+.kos-power { flex: none; justify-content: center; width: 38px; }
+
+/* Switched off: the picture falls in to a line and a dot, and then the name wanders about. */
+.kos-asleep { position: absolute; inset: 0; background: #000; overflow: hidden; }
+.kos-asleep::before { content: ''; position: absolute; inset: 0; background: #dff; animation: kos-off 0.42s ease-in forwards; }
+@keyframes kos-off { 55% { transform: scale(1, 0.006); } 100% { transform: scale(0, 0.006); } }
+.kos-asleep div { position: absolute; left: 0; top: 0; animation: kos-across 2.9s linear infinite alternate; }
+.kos-asleep p { margin: 0; font: 64px/1.2 Georgia, serif; white-space: nowrap; color: #d8d8d8; animation: kos-down 2.3s linear infinite alternate; }
+.kos-asleep i { color: #ffd84a; }
+.kos-asleep.is-still * { animation-play-state: paused; }
+/* 1024 by 768, less its own size. Two animations of transforms alone: nothing is painted again. */
+@keyframes kos-across { to { transform: translateX(calc(1024px - 100%)); } }
+@keyframes kos-down { to { transform: translateY(calc(768px - 100%)); } }
+@media (prefers-reduced-motion: reduce) { .kos-asleep div, .kos-asleep p { animation: none; } .kos-asleep div { left: 330px; top: 340px; } }
+
+.kos-project { height: 100%; display: flex; flex-direction: column; padding: 8px; }
+.kos-tabs { display: flex; position: relative; z-index: 1; margin-bottom: -1px; padding-left: 2px; }
+.kos-tabs button { padding: 4px 12px 5px; background: var(--face); border: 1px solid; border-color: var(--light) var(--dark) transparent var(--light); border-radius: 3px 3px 0 0; box-shadow: inset -1px 0 var(--shade); }
+.kos-tabs button[aria-selected='true'] { padding: 6px 14px; margin: -3px -2px 0; border-bottom-color: var(--face); z-index: 1; }
+.kos-sheet { flex: 1; min-height: 0; padding: 10px; border: 1px solid; border-color: var(--light) var(--dark) var(--dark) var(--light); box-shadow: inset -1px -1px var(--shade); }
+.kos-read, .kos-picture { background: #fff; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); box-shadow: inset 1px 1px #000; }
+.kos-read { height: 100%; overflow-y: scroll; padding: 14px 18px; user-select: text; font-size: 14px; line-height: 1.5; }
+.kos-read h2 { margin: 0 0 8px; font: bold 20px/1.25 'Times New Roman', Times, serif; color: var(--blue); }
+.kos-read h3 { margin: 14px 0 4px; font-weight: bold; }
+.kos-read p { margin: 0 0 10px; }
+.kos-read ul { margin: 0 0 10px; padding-left: 20px; list-style: square; }
+.kos-tags { display: flex; flex-wrap: wrap; gap: 4px; padding-top: 8px; border-top: 1px solid var(--face); font-size: 12px; }
+.kos-tags span { padding: 1px 6px; background: #ffffe1; border: 1px solid #000; }
+.kos-pictures { height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.kos-picture { flex: 1; min-height: 0; padding: 6px; }
+.kos-picture img { width: 100%; height: 100%; object-fit: contain; }
+.kos-pictures nav { display: flex; justify-content: center; align-items: center; gap: 14px; }
+.kos-video { width: 100%; height: 100%; background: #000; }
+.kos-links { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.kos-links p { margin: 0 0 4px; }
+.kos-links a { min-width: 220px; }
+
+.kos, .kos * { scrollbar-width: auto; scrollbar-color: auto; }
+.kos ::-webkit-scrollbar { width: 16px; }
+.kos ::-webkit-scrollbar-track { background: repeating-conic-gradient(#fff 0 25%, var(--face) 0 50%) 0 0 / 2px 2px; }
+.kos ::-webkit-scrollbar-thumb { background: var(--face); border: 1px solid; border-color: var(--light) var(--dark) var(--dark) var(--light); box-shadow: inset -1px -1px var(--shade); }

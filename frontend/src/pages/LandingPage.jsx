@@ -7,7 +7,7 @@ import SimulaLogo from '../components/SimulaLogo'
 
 const LandingPage = () => {
   const { getText } = useLanguage()
-  const [cvData, setCvData] = useState(null)
+  const [, setCvData] = useState(null)
   const [featuredProjects, setFeaturedProjects] = useState([])
 
   useEffect(() => {
@@ -277,7 +277,7 @@ const LandingPage = () => {
         {/* Mobile: Horizontal scroll - Direct under gradient */}
         <div className="md:hidden relative z-10 py-2">
           <div className="flex gap-6 overflow-x-auto py-2 scrollbar-hide snap-x snap-mandatory px-6">
-              {featuredProjects.length > 0 ? featuredProjects.map((project, index) => (
+              {featuredProjects.length > 0 ? featuredProjects.map((project) => (
                 <div
                   key={project.id}
                   className="backdrop-blur-2xl bg-white/25 border border-white/40 p-6 flex-shrink-0 w-80 snap-center"
@@ -346,7 +346,7 @@ const LandingPage = () => {
         <div className="hidden md:block relative z-10">
           <div className="max-w-7xl mx-auto px-6">
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-8">
-            {featuredProjects.length > 0 ? featuredProjects.map((project, index) => (
+            {featuredProjects.length > 0 ? featuredProjects.map((project) => (
               <div
                 key={project.id}
                 className="backdrop-blur-2xl bg-white/25 border border-white/40 p-6"

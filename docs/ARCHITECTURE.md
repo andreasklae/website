@@ -1,23 +1,27 @@
 # Architecture Overview — Andreas Klæboe Portfolio Website
 
 ## Goals
-- Modern, bilingual personal website for Andreas Klæboe
+- Personal website for Andreas Klæboe, in English ([the Norwegian is archived](NORWEGIAN.md))
 - Routes:
   - `/` → Landing (light theme)
   - `/software` → Studies + Projects (dark IDE theme)
   - `/photography` → Photography (light theme)
+- On desktop, a switch in the top bar turns any of these into [a 3D room](3D-ROOM-PLAN.md)
 - Clean separation between data and presentation; JSON is the source of truth.
 
 ## Technology
 - React 19, Vite, Tailwind CSS
 - React Router v7 for routing
+- three.js with React Three Fiber, in a chunk of its own that flat visitors never load
 - GitHub Pages for hosting (via GitHub Actions)
 
 ## Structure
 - `frontend/src` (application code)
   - `features/` — Feature-first grouping for scalability
     - `software/SoftwarePage.jsx` (exports the Software page)
-    - `photography/` (PhotographyPage, PhotoStory, and carousel wrappers)
+    - `photography/` (PhotoStory and carousel wrappers; `album3d/` is the shelf, its albums and the room's light)
+    - `room/` (the switch, the room, the desk and what can be picked up)
+    - `os/` ([KlæbOS](KLABOS-PLAN.md), the computer's desktop and programs)
   - `components/` — Shared UI (Navbar, Footer, PageTransition, LanguageToggle, etc.)
   - `contexts/` — LanguageContext with `getText` helper
   - `utils/` — `paths.js` (asset/base handling), `data.jsx` (loaders + project metadata)
@@ -42,7 +46,7 @@
 ## Paths & Assets
 - All static paths go through `getAssetPath` (`frontend/src/utils/paths.js`)
   - Uses Vite’s `import.meta.env.BASE_URL`
-  - Dev base `/`, production base `/website/` (configured in `vite.config.js`)
+  - Base `/`, or `VITE_BASE_URL` under a subpath (see [DEPLOYMENT.md](DEPLOYMENT.md))
 - This ensures JSON, images, and PDFs resolve both locally and on GitHub Pages.
 
 ## Photography Stories
@@ -57,9 +61,8 @@
 
 ## Deployment
 - GitHub Actions build and deploy to GitHub Pages
-- Vite base: dev `/`, prod `/website/`
 
 ## Notes
 - Prefer kebab-case for asset names and consistent directory casing (e.g., `highlights/`)
-- Consider Git LFS for large binaries (PDFs/photos) if repository size becomes a concern
+- PDFs and videos are in Git LFS, photographs are not
 

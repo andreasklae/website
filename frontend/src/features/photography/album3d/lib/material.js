@@ -1,0 +1,331 @@
+/**
+ * Procedural cloth and paper.
+ *
+ * Everything here is seeded rather than using Math.random: faces are repainted
+ * when their photographs arrive and when the language changes, and unseeded
+ * noise would reshuffle the grain underneath you each time.
+ */
+
+
+/** Small, fast, deterministic PRNG (mulberry32). */
+export function seeded(seed) {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+export const seedFrom = (text) => {
+  let h = 2166136261
+  for (let i = 0; i < String(text).length; i++) {
+    h ^= String(text).charCodeAt(i)
+    h = Math.imul(h, 16777619)
+  }
+  return h >>> 0
+}
+
+const parse = (hex) => {
+  const n = parseInt(String(hex).replace('#', ''), 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+/** Moves a hex colour toward black (positive) or white (negative). */
+export function shade(hex, amount) {
+  const c = parse(hex).map((v) =>
+    Math.max(0, Math.min(255, Math.round(amount >= 0 ? v * (1 - amount) : v + (255 - v) * -amount)))
+  )
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`
+}
+
+/**
+ * Bookbinding cloth, as COLOUR: thread that took the dye unevenly, a few slubs,
+ * broad mottling, and a little wear at the very edge.
+ *
+ * The weave itself is not here. Drawn as lines it reads as tartan close to and
+ * shimmers from across the room; it is relief, and `paintWeave` makes that.
+ */
+export function paintCloth(ctx, w, h, colour, seed = 1) {
+  const rnd = seeded(seed)
+
+  ctx.fillStyle = colour
+  ctx.fillRect(0, 0, w, h)
+
+  // Thread, along and across: short lengths, each only just its own shade.
+  ctx.save()
+  for (let i = 0; i < (w * h) / 420; i++) {
+    const long = 6 + rnd() * 34
+    const down = rnd() > 0.5
+    ctx.globalAlpha = 0.012 + rnd() * 0.034
+    ctx.fillStyle = rnd() > 0.5 ? '#ffffff' : '#000000'
+    ctx.fillRect(rnd() * w - 10, rnd() * h - 10, down ? 1 : long, down ? long : 1)
+  }
+  // Slubs, where a thread bunched.
+  for (let i = 0; i < (w * h) / 26000; i++) {
+    const long = 5 + rnd() * 12
+    const down = rnd() > 0.5
+    ctx.globalAlpha = 0.05 + rnd() * 0.05
+    ctx.fillStyle = rnd() > 0.4 ? '#ffffff' : '#000000'
+    ctx.fillRect(rnd() * w, rnd() * h, down ? 1.6 : long, down ? long : 1.6)
+  }
+  ctx.restore()
+
+  // Broad mottling, so the colour is never perfectly flat.
+  ctx.save()
+  for (let i = 0; i < 14; i++) {
+    const r = (0.15 + rnd() * 0.35) * Math.max(w, h)
+    const x = rnd() * w
+    const y = rnd() * h
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    const dark = rnd() > 0.5
+    g.addColorStop(0, dark ? 'rgba(0,0,0,0.055)' : 'rgba(255,255,255,0.035)')
+    g.addColorStop(1, dark ? 'rgba(0,0,0,0)' : 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
+  ctx.restore()
+
+  // Wear: only the last few threads, and not evenly along them.
+  ctx.save()
+  const size = Math.max(w, h)
+  for (let i = 0; i < 60; i++) {
+    const along = rnd()
+    const edge = Math.floor(rnd() * 4)
+    const x = edge === 0 ? 0 : edge === 1 ? w : along * w
+    const y = edge === 2 ? 0 : edge === 3 ? h : along * h
+    const r = size * (0.006 + rnd() * 0.014)
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
+    g.addColorStop(0, 'rgba(255,244,225,0.04)')
+    g.addColorStop(1, 'rgba(255,244,225,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(x - r, y - r, r * 2, r * 2)
+  }
+  ctx.restore()
+}
+
+/**
+ * Plain weave, as height: each thread rises over one neighbour and dives under
+ * the next, and no two are quite the same thickness. Only for `normalFromCanvas`.
+ */
+export function paintWeave(ctx, w, h, seed = 1, threads = 32) {
+  const rnd = seeded(seed)
+  const image = ctx.createImageData(w, h)
+  const warp = Array.from({ length: threads }, () => 0.82 + rnd() * 0.36)
+  const weft = Array.from({ length: threads }, () => 0.82 + rnd() * 0.36)
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const u = (x / w) * threads
+      const v = (y / h) * threads
+      const i = Math.floor(u)
+      const j = Math.floor(v)
+      const over = (i + j) % 2 === 0
+      const across = Math.sin((u - i) * Math.PI)
+      const along = Math.sin((v - j) * Math.PI)
+      const height = over
+        ? Math.pow(across, 0.7) * (0.55 + 0.45 * along) * warp[i]
+        : Math.pow(along, 0.7) * (0.55 + 0.45 * across) * weft[j]
+      const o = (y * w + x) * 4
+      image.data[o] = image.data[o + 1] = image.data[o + 2] = Math.min(255, height * 200)
+      image.data[o + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+}
+
+/**
+ * Album paper: laid fibres, a warm uneven tone, and a little foxing. Flat
+ * cream reads as plastic; what makes paper look like paper is that no two
+ * square inches of it are the same.
+ */
+export function paintPaper(ctx, w, h, base, seed = 1) {
+  const rnd = seeded(seed)
+
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, w, h)
+
+  // Uneven tone across the sheet.
+  ctx.save()
+  for (let i = 0; i < 22; i++) {
+    const r = (0.15 + rnd() * 0.4) * Math.max(w, h)
+    const cx = rnd() * w
+    const cy = rnd() * h
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, rnd() > 0.5 ? 'rgba(120,100,70,0.035)' : 'rgba(255,255,255,0.05)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
+  ctx.restore()
+
+  // Laid lines: the faint ribbing of the mould paper was made on.
+  ctx.save()
+  ctx.globalAlpha = 0.022
+  ctx.fillStyle = '#6b5f4a'
+  for (let y = 0; y < h; y += 9) ctx.fillRect(0, y, w, 1)
+  ctx.restore()
+
+  // Fibres: short pale and dark hairs pressed into the sheet.
+  ctx.save()
+  for (let i = 0; i < (w * h) / 900; i++) {
+    const x = rnd() * w
+    const y = rnd() * h
+    const len = 2 + rnd() * 9
+    const angle = rnd() * Math.PI
+    ctx.globalAlpha = 0.03 + rnd() * 0.05
+    ctx.strokeStyle = rnd() > 0.42 ? '#8d8064' : '#ffffff'
+    ctx.lineWidth = rnd() > 0.8 ? 1.4 : 0.8
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  // Foxing: the odd faint age spot.
+  ctx.save()
+  for (let i = 0; i < 14; i++) {
+    const r = 2 + rnd() * 9
+    const cx = rnd() * w
+    const cy = rnd() * h
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, 'rgba(150,120,78,0.07)')
+    g.addColorStop(1, 'rgba(150,120,78,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2)
+  }
+  ctx.restore()
+}
+
+/** Painted plaster: flat, with just enough unevenness to catch a lamp. */
+export function paintPlaster(ctx, w, h, base, seed = 1) {
+  const rnd = seeded(seed)
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, w, h)
+
+  for (let i = 0; i < 40; i++) {
+    const cx = rnd() * w
+    const cy = rnd() * h
+    const r = (0.1 + rnd() * 0.35) * Math.max(w, h)
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r)
+    g.addColorStop(0, rnd() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.03)')
+    g.addColorStop(1, 'rgba(0,0,0,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, w, h)
+  }
+
+  // Trowel sweeps: the shallow arcs left by the float, which are what a raking
+  // lamp actually picks out on a plastered wall.
+  ctx.save()
+  for (let i = 0; i < 30; i++) {
+    const x = rnd() * w
+    const y = rnd() * h
+    const r = (0.1 + rnd() * 0.3) * Math.max(w, h)
+    const a0 = rnd() * Math.PI * 2
+    // Faint: at full strength these read as smudges wiped across the wall
+    // rather than as the shallow relief a raking lamp picks out.
+    ctx.globalAlpha = 0.018 + rnd() * 0.022
+    ctx.strokeStyle = rnd() > 0.5 ? '#ffffff' : '#000000'
+    ctx.lineWidth = 2 + rnd() * 5
+    ctx.beginPath()
+    ctx.arc(x, y, r * 0.6, a0, a0 + 0.5 + rnd() * 0.9)
+    ctx.stroke()
+  }
+  ctx.restore()
+
+  // The tooth of the surface itself. Strong enough here to survive being
+  // turned into relief; as colour it is invisible at any sane distance.
+  ctx.save()
+  for (let i = 0; i < (w * h) / 90; i++) {
+    ctx.globalAlpha = 0.05 + rnd() * 0.13
+    ctx.fillStyle = rnd() > 0.5 ? '#ffffff' : '#000000'
+    const s = rnd() > 0.9 ? 2 : 1
+    ctx.fillRect(rnd() * w, rnd() * h, s, s)
+  }
+  ctx.restore()
+  ctx.globalAlpha = 1
+}
+
+/**
+ * Turns a painted colour map into a tangent-space normal map.
+ *
+ * This is what stops a surface reading as plastic. A flat colour map lit by a
+ * point light gives every square millimetre of a board the same shading, so
+ * the grain looks printed on rather than cut into it. Treating the painted
+ * luminance as a height field and differencing it gives the grain, the pores
+ * and the plaster's tooth real relief to catch the lamp with.
+ *
+ * Wrapped sampling, so a tiled texture's seams stay invisible.
+ */
+export function normalFromCanvas(source, strength = 1.4) {
+  const w = source.width
+  const h = source.height
+  const src = source.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data
+
+  const height = new Float32Array(w * h)
+  for (let i = 0; i < w * h; i++) {
+    height[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255
+  }
+
+  const out = document.createElement('canvas')
+  out.width = w
+  out.height = h
+  const ctx = out.getContext('2d')
+  const img = ctx.createImageData(w, h)
+
+  // Indexed by hand, row by row. This runs over a couple of million pixels
+  // while the page is coming up, and a function call per sample was most of it.
+  const { data } = img
+  for (let y = 0; y < h; y++) {
+    const up = ((y + h - 1) % h) * w
+    const here = y * w
+    const down = ((y + 1) % h) * w
+    for (let x = 0; x < w; x++) {
+      const l = x === 0 ? w - 1 : x - 1
+      const r = x === w - 1 ? 0 : x + 1
+      // Sobel, so a single noisy pixel does not become a spike.
+      const a = height[up + l]
+      const b = height[up + r]
+      const c = height[down + l]
+      const d = height[down + r]
+      const nx = (a + 2 * height[here + l] + c - b - 2 * height[here + r] - d) * strength
+      const ny = (a + 2 * height[up + x] + b - c - 2 * height[down + x] - d) * strength
+      const k = 127.5 / Math.sqrt(nx * nx + ny * ny + 1)
+      const i = (here + x) * 4
+      data[i] = nx * k + 127.5
+      data[i + 1] = ny * k + 127.5
+      data[i + 2] = k + 127.5
+      data[i + 3] = 255
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+  return out
+}
+
+/**
+ * A roughness map from the same painted luminance.
+ *
+ * One roughness number over a whole board is the other half of the plastic
+ * look: real timber is duller in the open pores and along the latewood than it
+ * is on the polished flat, so the highlight breaks up across the grain instead
+ * of sliding over it in one piece.
+ */
+export function roughnessFromCanvas(source, min = 0.52, max = 0.88) {
+  const w = source.width
+  const h = source.height
+  const src = source.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h)
+  const d = src.data
+  for (let i = 0; i < w * h; i++) {
+    const lum = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255
+    // Dark grain is open grain: rougher. Pale, worn flat: smoother.
+    const v = Math.round((max - (max - min) * lum) * 255)
+    d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v
+    d[i * 4 + 3] = 255
+  }
+  const out = document.createElement('canvas')
+  out.width = w
+  out.height = h
+  out.getContext('2d').putImageData(src, 0, 0)
+  return out
+}

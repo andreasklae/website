@@ -103,9 +103,9 @@ export default function JournalEntry({
   meta, // optional: { dates: {start,end}, camera: {en,no} }
   onOpenGallery
 }) {
+  const { language } = useLanguage()
   if (!story) return null
 
-  const { language } = useLanguage()
   const hero = (getHeroImages?.(story) || [])
 
   const formatOrdinalEn = (n) => {

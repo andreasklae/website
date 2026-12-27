@@ -1,5 +1,12 @@
 import { createContext, useContext, useState, useEffect } from 'react'
 
+/**
+ * The languages the website is offered in. The Norwegian is archived, not gone: every text
+ * still has its `no` beside its `en`. Put 'no' back here, and the toggle and all of it return.
+ * See docs/NORWEGIAN.md.
+ */
+export const LANGUAGES = ['en']
+
 const LanguageContext = createContext()
 
 export const useLanguage = () => {
@@ -14,12 +21,12 @@ export const LanguageProvider = ({ children }) => {
   const [language, setLanguage] = useState(() => {
     // Check localStorage first, then browser language, fallback to English
     const saved = localStorage.getItem('language')
-    if (saved && (saved === 'en' || saved === 'no')) {
+    if (LANGUAGES.includes(saved)) {
       return saved
     }
     
     const browserLang = navigator.language.toLowerCase()
-    if (browserLang.startsWith('no') || browserLang.startsWith('nb') || browserLang.startsWith('nn')) {
+    if (LANGUAGES.includes('no') && (browserLang.startsWith('no') || browserLang.startsWith('nb') || browserLang.startsWith('nn'))) {
       return 'no'
     }
     

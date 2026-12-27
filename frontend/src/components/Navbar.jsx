@@ -1,14 +1,13 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { useLanguage } from '../contexts/LanguageContext'
+import { LANGUAGES, useLanguage } from '../contexts/LanguageContext'
 import LanguageToggle from './LanguageToggle'
-import { getAssetPath } from '../utils/paths'
+import RoomSwitch from '../features/room/RoomSwitch'
 import { Fade as Hamburger } from 'hamburger-react'
 
 const Navbar = () => {
   const { getText } = useLanguage()
   const location = useLocation()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [fabOpen, setFabOpen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [overrideExpanded, setOverrideExpanded] = useState(false)
@@ -40,7 +39,6 @@ const Navbar = () => {
   const isDarkMode = location.pathname.startsWith('/software')
   const isPhotographyPage = location.pathname.startsWith('/photography')
   const isSoftwarePage = location.pathname.startsWith('/software')
-  const isHomePage = location.pathname === '/'
 
   // Scroll direction handling for collapse/expand
   useEffect(() => {
@@ -73,7 +71,7 @@ const Navbar = () => {
                 <Link 
                   to="/" 
                   onClick={(e) => handleNavClick('/', e)}
-                  className={`glass-bubble flex items-center leading-none space-x-4 group backdrop-blur-sm border transition-all duration-300 hover:scale-105 hover:shadow-xl rounded-full ${collapsedActive ? 'h-4 px-4' : 'h-16 px-4'}`}
+                  className={`glass-bubble relative flex items-center leading-none space-x-4 group backdrop-blur-sm border transition-all duration-300 hover:scale-105 hover:shadow-xl rounded-full ${collapsedActive ? 'h-4 px-4' : 'h-16 px-4'}`}
                   style={{
                     backgroundColor: isDarkMode ? 'rgba(0, 0, 0, 0.5)' : 'rgba(255, 255, 255, 0.5)',
                     borderColor: isDarkMode ? 'rgba(255, 255, 255, 0.2)' : 'rgba(255, 255, 255, 0.3)',
@@ -150,16 +148,17 @@ const Navbar = () => {
                 ))}
               </div>
 
-              {/* Language Toggle - Desktop Only; fade like nav (no extra wrapper) */}
-              <div className={`hidden md:flex items-center transition-opacity duration-300 ${collapsedActive ? 'opacity-0' : 'opacity-100'}`}>
-                <LanguageToggle isDark={isDarkMode} />
+              {/* Desktop only; fades like the nav */}
+              <div className={`hidden md:flex items-center space-x-4 transition-opacity duration-300 ${collapsedActive ? 'opacity-0' : 'opacity-100'}`}>
+                <RoomSwitch isDark={isDarkMode} />
+                {LANGUAGES.length > 1 && <LanguageToggle isDark={isDarkMode} />}
               </div>
             </div>
 
             {/* Mobile Language Toggle - Top Right, hides on scroll down */}
-            <div className={`md:hidden fixed right-6 z-[60] px-6 py-3 transition-transform duration-300 ${isCollapsed ? '-translate-y-full' : 'translate-y-0'} `} style={{ top: '0.75rem' }}>
+            {LANGUAGES.length > 1 && <div className={`md:hidden fixed right-6 z-[60] px-6 py-3 transition-transform duration-300 ${isCollapsed ? '-translate-y-full' : 'translate-y-0'} `} style={{ top: '0.75rem' }}>
               <LanguageToggle isDark={isDarkMode} />
-            </div>
+            </div>}
 
             {/* Floating Action Button - Mobile Only */}
             <div className="md:hidden fixed bottom-6 right-6 z-[60]">

@@ -1,0 +1,25 @@
+.kw { height: 100%; display: flex; flex-direction: column; }
+.kw-menus { position: relative; z-index: 2; display: flex; padding: 2px 2px 3px; }
+.kw-menus > span { padding: 2px 8px; color: var(--shade); text-shadow: 1px 1px var(--light); }
+.kw-menu { position: relative; }
+.kw-menu > button { padding: 2px 8px; background: none; border: 0; }
+.kw-menu > button[aria-expanded='true'] { background: var(--blue); color: #fff; }
+.kw-list { position: absolute; left: 0; top: 100%; min-width: 200px; padding: 3px; background: var(--face); border: 1px solid; border-color: var(--light) var(--dark) var(--dark) var(--light); box-shadow: inset -1px -1px var(--shade); }
+.kw-list button, .kw-list a { display: flex; width: 100%; padding: 4px 16px 4px 4px; background: none; border: 0; text-align: left; white-space: nowrap; }
+.kw-list b { width: 20px; flex: none; text-align: center; }
+.kw-list button:hover, .kw-list a:hover, .kw-list :focus-visible { background: var(--blue); color: #fff; }
+.kw-list hr { margin: 3px 2px; border: 0; border-top: 1px solid var(--shade); border-bottom: 1px solid var(--light); }
+.kw-tools { display: flex; align-items: center; gap: 16px; padding: 4px 6px 6px; border-top: 1px solid var(--shade); box-shadow: inset 0 1px var(--light); }
+.kw-tools label { display: flex; align-items: center; gap: 6px; }
+.kw-tools select { height: 24px; padding: 0 4px; font: inherit; color: #000; background: #fff; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); border-radius: 0; box-shadow: inset 1px 1px #000; }
+.kw-desk { position: relative; flex: 1; min-height: 0; overflow: auto; background: #808080; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); outline: none; user-select: text; cursor: var(--beam); }
+.kw-page { position: relative; margin: 14px auto; background: #fff; border: 1px solid #000; box-shadow: 3px 3px #0008; box-sizing: content-box !important; -webkit-font-smoothing: auto; }
+.kw-page > * { position: absolute; margin: 0; }
+.kw-page p { white-space: pre; }
+.kw-page hr { height: 1px; border: 0; background: #bfbfbf; }
+.kw-page i { border-radius: 50%; background: #1a1a1a; }
+.kos .kw-page a { text-decoration: underline; }
+.kw-note { padding: 24px; color: #fff; text-align: center; }
+.kw-status { display: flex; gap: 3px; padding-top: 3px; }
+.kw-status span { padding: 1px 10px; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
+.kw-status span:first-child { flex: 1; }
