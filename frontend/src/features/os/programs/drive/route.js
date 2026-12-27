@@ -257,7 +257,9 @@ export function layRoute(seed = 97) {
   }
   const gate = (length) => {
     const n = gates.length
-    const pace = 38 + Math.min(10, n) * 0.8
+    // Metres a second it takes to be in time. The car does 58, and the clock gets stricter
+    // for twenty legs, so every drive ends somewhere.
+    const pace = 47 + Math.min(20, n) * 0.3
     const g = { i: segs.length, at: segs.length * STEP, name: PLACES[n % PLACES.length], length }
     // The seconds for getting to a gate are given at the one before.
     if (n) gates[n - 1].seconds = Math.round(length / pace)

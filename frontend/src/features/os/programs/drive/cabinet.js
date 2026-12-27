@@ -1,9 +1,10 @@
-import { drawHud, textsIn } from './hud.js'
+import { drawHud, TEXT } from './hud.js'
 import { newInk } from './ink.js'
 import { distance, moving, newGame, NO_KEYS, pass, startGame } from './rules.js'
 import { HIGH, newView, WIDE } from './view.js'
 
-const BEST = 'klabos-drive'
+/** The number goes up when the clock gets stricter: an older best could not be beaten. */
+const BEST = 'klabos-drive-2'
 const STEERING = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
 }
@@ -24,15 +25,15 @@ export function newCabinet(canvas) {
   const quiet = window.matchMedia('(prefers-reduced-motion: reduce)')
   let g = newGame()
   let keys = { ...NO_KEYS }
-  let [active, paused, language] = [false, false, 'en']
+  let [active, paused] = [false, false]
   let best = readBest()
   let record = false
   let [request, last] = [0, 0]
 
   const draw = () => {
     const calm = quiet.matches
-    view(ink, g, { calm, texts: textsIn(language) })
-    drawHud(ink, g, { language, best, record, paused, calm })
+    view(ink, g, { calm, texts: TEXT })
+    drawHud(ink, g, { best, record, paused, calm })
     context.putImageData(picture, 0, 0)
   }
   const frame = (now) => {
@@ -94,9 +95,8 @@ export function newCabinet(canvas) {
 
   return {
     go,
-    /** Which language to write in, and whether this is the window in use. Leaving it pauses the game. */
+    /** Whether this is the window in use. Leaving it pauses the game. */
     set(to) {
-      language = to.language
       if (to.active !== active) {
         active = to.active
         listen(active)

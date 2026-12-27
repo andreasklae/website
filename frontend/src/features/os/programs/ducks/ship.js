@@ -24,19 +24,13 @@ export function paintDeck(ctx) {
   for (let x = 5; x < W; x += 16) px('#8d99a6', x, 223)
   for (let y = 231; y < H; y += 5) for (let x = (y % 10) * 2; x < W; x += 6) px('#4c5665', x, y, 2, 1)
 
-  // The deckhouse on the left, with the coastguard's slanting red, white and blue.
+  // The deckhouse on the left.
   const edge = (y) => Math.round(34 + (y - 150) * 0.12)
   for (let y = 150; y < H; y++) {
     const e = edge(y)
     px('#d9dfe0', 0, y, e)
     px('#aab5bc', e - 4, y, 4)
     px('#232a36', e, y)
-    const s = Math.round((H - y) * 0.42) - 26
-    for (const [from, w, color] of [[0, 7, '#c8313f'], [9, 4, '#fbfbf7'], [15, 7, '#1d3f7c']]) {
-      const a = Math.max(0, s + from)
-      const b = Math.min(e - 4, s + from + w)
-      if (b > a) px(color, a, y, b - a)
-    }
   }
   px('#232a36', 0, 148, edge(150) + 2, 2)
   px('#f4f6f4', 0, 145, edge(150) + 3, 3)

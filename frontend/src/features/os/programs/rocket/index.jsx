@@ -7,7 +7,7 @@ const FILL = { position: 'relative', width: '100%', height: '100%', overflow: 'h
 // Contain letterboxes it in any window without anything having to be measured.
 const PICTURE = { display: 'block', width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated' }
 
-export default function Game({ active, language }) {
+export default function Game({ active }) {
   const root = useRef(null)
   const canvas = useRef(null)
   const runner = useRef(null)
@@ -16,7 +16,6 @@ export default function Game({ active, language }) {
     runner.current = createRunner(canvas.current)
     return () => { runner.current.destroy(); runner.current = null }
   }, [])
-  useEffect(() => { runner.current.setLanguage(language) }, [language])
 
   useEffect(() => {
     const game = runner.current
@@ -47,7 +46,7 @@ export default function Game({ active, language }) {
 
   return (
     <div ref={root} tabIndex={-1} style={FILL} onClick={() => { root.current.focus({ preventScroll: true }); runner.current.press('go') }}>
-      <canvas ref={canvas} width={W} height={H} role="img" aria-label={(TEXT[language] ?? TEXT.en).label} style={PICTURE} />
+      <canvas ref={canvas} width={W} height={H} role="img" aria-label={TEXT.label} style={PICTURE} />
     </div>
   )
 }

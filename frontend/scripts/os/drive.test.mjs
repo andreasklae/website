@@ -9,8 +9,8 @@ const LEGS = 14
 const long = () => { const r = layRoute(); while (r.gates.length <= LEGS + 1) r.reach(r.segs.length); return r }
 
 /** Somebody who looks a little ahead, steers for the widest gap, and lets go of the throttle when it gets tight.
- * They keep to about 180 km/h unless told otherwise. */
-function driver(g, fast = 50) {
+ * They keep to about 200 km/h unless told otherwise. */
+function driver(g, fast = 55) {
   const soon = (m) => m.x + m.way * 2.3 * Math.max(0, (m.z - g.z) / Math.max(8, g.v))
   const spans = [
     ...g.cars.filter((c) => c.z - g.z > -6 && c.z - g.z < Math.max(20, (g.v - c.v * c.way) * 2.2)).map((c) => [c.x - VEHICLE, c.x + VEHICLE]),
@@ -39,17 +39,25 @@ test('a longer road begins like the shorter one', () => {
   assert.deepEqual(a.segs.slice(0, 900).map((s) => [s.y, s.curve]), b.segs.slice(0, 900).map((s) => [s.y, s.curve]))
 })
 
-test('an ordinary driver gets to every checkpoint in time, and stays on the road', () => {
+/** How many checkpoints they reach before the time is up, and the least they had left at one. */
+function drivenBy(fast) {
   const g = startGame(long())
   let [least, off] = [99, 0]
   while (moving(g) && g.gate <= LEGS) {
-    pass(g, driver(g), 1 / 60)
-    if (g.mode === 'drive') least = Math.min(least, g.clock)
+    const [gate, clock] = [g.gate, g.clock]
+    pass(g, driver(g, fast), 1 / 60)
+    if (g.gate !== gate && gate) least = Math.min(least, clock)
     if (g.grass) off++
   }
-  assert.equal(g.mode, 'drive', `ran out of time after ${Math.round(distance(g))} m`)
-  assert.ok(least > 3, `only ${least.toFixed(1)} s to spare`)
-  assert.ok(off / 60 < g.t * 0.03, `${(off / 60).toFixed(1)} s on the grass`)
+  return { gates: g.gate - 1, least, grass: off / 60 / g.t }
+}
+
+test('the clock is strict: quick drivers get far, careful ones some way, slow ones nowhere', () => {
+  const [quick, careful, slow] = [55, 50, 42].map(drivenBy)
+  assert.ok(quick.gates >= LEGS && quick.least > 2, JSON.stringify(quick))
+  assert.ok(careful.gates >= 5 && careful.gates <= LEGS, JSON.stringify(careful))
+  assert.ok(slow.gates <= 2, JSON.stringify(slow))
+  assert.ok(quick.grass < 0.03, 'and the road can be kept at that speed')
 })
 
 test('every bend can be held, if not always at full speed', () => {

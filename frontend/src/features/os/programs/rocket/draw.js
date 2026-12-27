@@ -205,8 +205,8 @@ function over(ctx, view, t) {
 
 /** One whole frame of whatever is going on. */
 export function draw(ctx, view) {
-  const { phase, game, best, language, age, calm } = view
-  const t = TEXT[language] ?? TEXT.en
+  const { phase, game, best, age, calm } = view
+  const t = TEXT
   ctx.save()
   if (phase === 'over' && !calm && age < 0.35) {
     dot(ctx, 0, 0, C.sky, W, H)

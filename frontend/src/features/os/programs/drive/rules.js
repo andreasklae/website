@@ -58,7 +58,7 @@ export function newGame(route = layRoute()) {
 }
 
 /** A few seconds more than the first stretch is worth, for getting up to speed. */
-const firstClock = (route) => route.gates[0].seconds + 8
+const firstClock = (route) => route.gates[0].seconds + 5
 
 export const startGame = (route) => { const g = newGame(route); return { ...g, mode: 'count', clock: firstClock(g.route) } }
 export const distance = (g) => Math.max(0, g.z - g.start)

@@ -2,17 +2,10 @@ import { eachDot, widthOf, write } from './font.js'
 import { pack } from './ink.js'
 import { distance, FASTEST } from './rules.js'
 
-const TEXT = {
-  en: {
-    title: 'FJORD DRIVE', route: 'E10 SVOLVÆR - Å', start: 'PRESS ENTER OR CLICK', keys: 'ARROW KEYS OR WASD', go: 'GO!', time: 'TIME', distance: 'DISTANCE', best: 'BEST',
-    speed: 'KM/H', more: 'SEC', up: 'TIME IS UP', again: 'ENTER: DRIVE AGAIN', record: 'YOUR BEST SO FAR!', paused: 'PAUSED', resume: 'PRESS A KEY TO DRIVE ON', end: 'WHERE THE ALPHABET ENDS', honk: 'HONK!', moose: 'HMPF!', point: '.',
-  },
-  no: {
-    title: 'FJORDKJØRING', route: 'E10 SVOLVÆR - Å', start: 'TRYKK ENTER ELLER KLIKK', keys: 'PILTASTER ELLER WASD', go: 'KJØR!', time: 'TID', distance: 'DISTANSE', best: 'REKORD',
-    speed: 'KM/T', more: 'SEK', up: 'TIDEN ER UTE', again: 'ENTER: KJØR IGJEN', record: 'NY REKORD!', paused: 'PAUSE', resume: 'TRYKK EN TAST FOR Å KJØRE VIDERE', end: 'DER ALFABETET SLUTTER', honk: 'TUT!', moose: 'HMPF!', point: ',',
-  },
+export const TEXT = {
+  title: 'FJORD DRIVE', route: 'E10 SVOLVÆR - Å', start: 'PRESS ENTER OR CLICK', keys: 'ARROW KEYS OR WASD', go: 'GO!', time: 'TIME', distance: 'DISTANCE', best: 'BEST',
+  speed: 'KM/H', more: 'SEC', up: 'TIME IS UP', again: 'ENTER: DRIVE AGAIN', record: 'YOUR BEST SO FAR!', paused: 'PAUSED', resume: 'PRESS A KEY TO DRIVE ON', end: 'WHERE THE ALPHABET ENDS', honk: 'HONK!', moose: 'HMPF!', point: '.',
 }
-export const textsIn = (language) => TEXT[language] ?? TEXT.en
 
 const WHITE = pack(255, 246, 232)
 const YELLOW = pack(255, 214, 74)
@@ -39,8 +32,8 @@ function panel(ink, y, h) {
 }
 
 /** Everything written on the picture. */
-export function drawHud(ink, g, { language, best, record, paused, calm }) {
-  const t = textsIn(language)
+export function drawHud(ink, g, { best, record, paused, calm }) {
+  const t = TEXT
   const mid = ink.w / 2
   const line = (str, y, colour = WHITE, size = 1) => write(ink, str, mid, y, colour, { size, align: 0.5 })
 

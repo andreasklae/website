@@ -4,7 +4,7 @@
 export const W = 320
 export const H = 240
 export const HORIZON = 92
-export const ROUND = 60
+export const ROUND = 30
 export const TICK = 1 / 120
 /** The longest frame that counts, so a stalled tab does not skip the round. */
 export const MAX_STEP = 0.05
@@ -92,7 +92,7 @@ export function createGame(seed = 1, { empty = false } = {}) {
     aim: { x: W / 2, y: 140 }, heat: 0, jammed: false, cooldown: 0, burst: 0, shots: 0,
     floaters: [], bullets: [], effects: [], empty, spawnIn: 0, goldAt: 0,
   }
-  g.goldAt = 12 + random(g) * 36
+  g.goldAt = 6 + random(g) * 17
   if (!empty) {
     for (const [kind, n] of Object.entries(COUNT)) for (let i = 0; i < n; i++) spawn(g, kind, true)
   }

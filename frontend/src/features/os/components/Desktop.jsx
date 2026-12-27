@@ -1,46 +1,27 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
-import { useLanguage } from '../../../contexts/LanguageContext'
-import { BROWSER, PROGRAMS, programOf } from '../lib/programs'
+import { BROWSER, DESKTOP_ICONS, programOf } from '../lib/programs'
 import { activeOf, useWindows } from '../lib/windows'
 import { DESKTOP } from '../lib/screen'
 import Icon from './Icon'
+import Icons from './Icons'
 import ProjectWindow from './ProjectWindow'
 import '../os.css'
 
-function DesktopIcons({ onOpen }) {
-  const { getText } = useLanguage()
-  const [selected, setSelected] = useState(null)
+function Folder({ programs, onOpen }) {
   return (
-    <div className="kos-icons" onPointerDown={(e) => { if (e.target === e.currentTarget) setSelected(null) }}>
-      {PROGRAMS.map((p) => (
-        <button
-          key={p.id} type="button" className={`kos-icon ${selected === p.id ? 'is-selected' : ''}`}
-          onPointerDown={() => setSelected(p.id)} onFocus={() => setSelected(p.id)}
-          onDoubleClick={() => onOpen(p)}
-          onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); onOpen(p) } }}
-        >
-          <span className="kos-icon-image"><Icon name={p.icon} type={p.type} size={40} /></span>
-          <span className="kos-icon-name">{getText(p.title)}</span>
-        </button>
-      ))}
+    <div className="kos-folder">
+      <Icons programs={programs} onOpen={onOpen} />
+      <p>{programs.length} objects</p>
     </div>
   )
 }
 
-const CONTROL = {
-  minimize: { en: 'Minimize', no: 'Minimer' },
-  maximize: { en: 'Maximize', no: 'Maksimer' },
-  restore: { en: 'Restore', no: 'Gjenopprett' },
-  close: { en: 'Close', no: 'Lukk' },
-}
-
-function Window({ win, active }) {
-  const { getText, language } = useLanguage()
+function Window({ win, active, onOpen }) {
   const { focus, close, minimize, maximize, move } = useWindows.getState()
   const drag = useRef(null)
   const frame = useRef(null)
   const program = programOf(win.id)
-  const title = getText(program.title)
+  const { title } = program
   const Run = program.run
 
   // The desktop is shown scaled, so a pixel of the mouse is not a pixel of it.
@@ -69,15 +50,17 @@ function Window({ win, active }) {
         className="kos-title" onPointerDown={down} onPointerMove={dragging} onPointerUp={up} onPointerCancel={up}
         onDoubleClick={(e) => { if (!e.target.closest('button')) maximize(win.id) }}
       >
-        <Icon name={program.icon} type={program.type} size={16} />
+        <Icon name={program.icon ?? program.id} type={program.type} size={16} />
         <span>{title}</span>
-        <button type="button" aria-label={getText(CONTROL.minimize)} onClick={() => minimize(win.id)}><i className="kos-min" /></button>
-        <button type="button" aria-label={getText(win.maximized ? CONTROL.restore : CONTROL.maximize)} onClick={() => maximize(win.id)}><i className={win.maximized ? 'kos-restore' : 'kos-max'} /></button>
-        <button type="button" aria-label={getText(CONTROL.close)} onClick={() => close(win.id)}><i className="kos-close">✕</i></button>
+        <button type="button" aria-label="Minimize" onClick={() => minimize(win.id)}><i className="kos-min" /></button>
+        <button type="button" aria-label={win.maximized ? 'Restore' : 'Maximize'} onClick={() => maximize(win.id)}><i className={win.maximized ? 'kos-restore' : 'kos-max'} /></button>
+        <button type="button" aria-label="Close" onClick={() => close(win.id)}><i className="kos-close">✕</i></button>
       </header>
       <div className="kos-body">
-        <Suspense fallback={null}>
-          {program.project ? <ProjectWindow project={program.project} /> : <Run active={active} language={language} />}
+        <Suspense fallback={<div className="kos-wait" />}>
+          {program.folder && <Folder programs={program.folder} onOpen={onOpen} />}
+          {program.project && <ProjectWindow project={program.project} onOpen={onOpen} />}
+          {Run && <Run active={active} />}
         </Suspense>
       </div>
     </section>
@@ -85,17 +68,15 @@ function Window({ win, active }) {
 }
 
 function Clock() {
-  const { language } = useLanguage()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 10_000)
     return () => clearInterval(t)
   }, [])
-  return <time>{now.toLocaleTimeString(language === 'no' ? 'nb-NO' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
+  return <time>{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
 }
 
 function Taskbar({ windows, active }) {
-  const { getText, language, toggleLanguage } = useLanguage()
   const { toggle } = useWindows.getState()
   return (
     <footer className="kos-bar">
@@ -103,14 +84,11 @@ function Taskbar({ windows, active }) {
         const p = programOf(w.id)
         return (
           <button key={w.id} type="button" aria-pressed={active === w.id} className="kos-task" onClick={() => toggle(w.id)}>
-            <Icon name={p.icon} type={p.type} size={16} /><span>{getText(p.title)}</span>
+            <Icon name={p.icon ?? p.id} type={p.type} size={16} /><span>{p.title}</span>
           </button>
         )
       })}
-      <div className="kos-tray">
-        <button type="button" onClick={toggleLanguage} aria-label={language === 'no' ? 'Switch to English' : 'Bytt til norsk'}>{language.toUpperCase()}</button>
-        <Clock />
-      </div>
+      <div className="kos-tray"><Clock /></div>
     </footer>
   )
 }
@@ -123,9 +101,9 @@ export default function Desktop({ onBrowser }) {
   return (
     <div className="kos" style={{ width: DESKTOP.w, height: DESKTOP.h }}>
       <div className="kos-desktop">
-        <p className="kos-brand">Klæb<b>OS</b> <i>97</i></p>
-        <DesktopIcons onOpen={open} />
-        {windows.map((w) => <Window key={w.id} win={w} active={active === w.id} />)}
+        <p className="kos-brand">Klæb<b>OS</b> <i>01</i></p>
+        <Icons programs={DESKTOP_ICONS} onOpen={open} />
+        {windows.map((w) => <Window key={w.id} win={w} active={active === w.id} onOpen={open} />)}
       </div>
       <Taskbar windows={windows} active={active} />
     </div>

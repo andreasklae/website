@@ -82,8 +82,6 @@ test('after a crash A* finds a route that keeps clear of every rock', () => {
 })
 
 test('the font has every letter the game says', () => {
-  for (const words of Object.values(TEXT)) {
-    const said = Object.entries(words).filter(([k]) => k !== 'label').flatMap(([, v]) => v).join('')
-    for (const char of said) assert.ok(hasGlyph(char), char)
-  }
+  const said = Object.entries(TEXT).filter(([k]) => k !== 'label').flatMap(([, v]) => v).join('')
+  for (const char of said) assert.ok(hasGlyph(char), char)
 })

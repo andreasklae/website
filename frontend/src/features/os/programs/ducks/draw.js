@@ -211,8 +211,8 @@ function titleCard(ctx, words) {
 }
 
 /** `screen` is 'title', 'playing', 'paused' or 'over'. */
-export function draw(ctx, layers, g, { screen, language, best, record, calm }) {
-  const words = WORDS[language] ?? WORDS.en
+export function draw(ctx, layers, g, { screen, best, record, calm }) {
+  const words = WORDS
   const playing = screen === 'playing'
   const last = g.bullets[g.bullets.length - 1]
   const kick = last && g.t - last.at < 0.05 ? 3 : 0

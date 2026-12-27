@@ -22,7 +22,7 @@ export function createRunner(canvas) {
   const ctx = canvas.getContext('2d')
   const held = new Map()
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const view = { phase: 'ready', game: newGame(), best: readBest(), record: false, route: [], age: 0, language: 'en', calm: calm.matches }
+  const view = { phase: 'ready', game: newGame(), best: readBest(), record: false, route: [], age: 0, calm: calm.matches }
   let active = false
   let frame = 0
   let last = null
@@ -91,7 +91,6 @@ export function createRunner(canvas) {
     keyUp: (code) => held.delete(code),
     release: () => held.clear(),
     setActive: (now) => { active = now; if (now) { paint(); run() } else pause() },
-    setLanguage: (language) => { view.language = language; paint() },
     destroy: () => { active = false; stop() },
   }
 }

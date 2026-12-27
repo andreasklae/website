@@ -3,7 +3,8 @@ import { H, MAX_STEP, W, createGame, setAim, step } from './rules.js'
 import { createLayers, draw } from './draw.js'
 import { WORDS } from './words.js'
 
-const BEST = 'klabos-ducks'
+/** Named for the length of the round: a best from a longer one could not be beaten. */
+const BEST = 'klabos-ducks-30'
 /** Time the score stays up before a click counts, so the last burst does not skip it. */
 const HOLD = 900
 const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'fire', Enter: 'start' }
@@ -27,7 +28,6 @@ function createEngine(canvas) {
   let screen = 'title'
   let best = loadBest()
   let record = false
-  let language = 'en'
   let trigger = null
   let active = false
   let wasActive = false
@@ -36,8 +36,8 @@ function createEngine(canvas) {
   let endedAt = 0
 
   const paint = () => {
-    draw(ctx, layers, game, { screen, language, best, record, calm: calm?.matches })
-    canvas.style.cursor = screen === 'playing' ? 'none' : 'default'
+    draw(ctx, layers, game, { screen, best, record, calm: calm?.matches })
+    canvas.style.cursor = screen === 'playing' ? 'none' : ''
   }
   const release = () => { held.clear(); trigger = null }
   const stop = () => {
@@ -130,11 +130,6 @@ function createEngine(canvas) {
   window.addEventListener('blur', release)
 
   return {
-    setLanguage(next) {
-      language = next
-      canvas.setAttribute('aria-label', (WORDS[next] ?? WORDS.en).title)
-      paint()
-    },
     setActive(next) {
       active = next
       if (next) {
@@ -157,7 +152,7 @@ function createEngine(canvas) {
   }
 }
 
-export default function Ducks({ active, language }) {
+export default function Ducks({ active }) {
   const canvas = useRef(null)
   const engine = useRef(null)
 
@@ -165,13 +160,12 @@ export default function Ducks({ active, language }) {
     engine.current = createEngine(canvas.current)
     return () => engine.current.destroy()
   }, [])
-  useEffect(() => { engine.current.setLanguage(language) }, [language])
   useEffect(() => { engine.current.setActive(active) }, [active])
 
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', background: '#000' }}>
       <canvas
-        ref={canvas} width={W} height={H} tabIndex={0}
+        ref={canvas} width={W} height={H} tabIndex={0} aria-label={WORDS.title}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain', imageRendering: 'pixelated', touchAction: 'none', outline: 'none' }}
       />
     </div>

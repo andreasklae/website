@@ -173,6 +173,7 @@ export const portfolioProjects = [
     id: 'in2000',
     readme: 'portfolio/Software engineering/IN2000/Description.md',
     short: { en: 'VærSmart', no: 'VærSmart' },
+    program: 'varsmart', // it runs on the computer in the room, too
     title: {
       en: 'VærSmart Weather App',
       no: 'VærSmart Vær-app'
