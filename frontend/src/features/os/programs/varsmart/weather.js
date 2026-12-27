@@ -1,0 +1,132 @@
+// Invented weather, the same every time it is asked for the same place and hour.
+// Everything on screen is derived from one series of hours, so the numbers cannot disagree.
+import { DAY_MS, elevation, norwayOffset, sunTimes } from './sun.js'
+
+const HOUR_MS = 3_600_000
+
+function hash(text) {
+  let h = 2166136261
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+  h = Math.imul(h ^ (h >>> 15), 2246822507)
+  h = Math.imul(h ^ (h >>> 13), 3266489909)
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
+}
+
+/** Smooth noise from 0 to 1 along time, changing about every `span` hours. */
+function noise(key, hour, span) {
+  const x = hour / span
+  const i = Math.floor(x)
+  const f = x - i
+  const a = hash(`${key}:${i}`)
+  return a + (hash(`${key}:${i + 1}`) - a) * f * f * (3 - 2 * f)
+}
+
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
+const round1 = (v) => Math.round(v * 10) / 10 + 0 // never "-0"
+
+/** Mean temperature of the season, from latitude, coast and height. */
+function seasonal(place, day) {
+  const january = 4 - (place.lat - 58) * 0.42 - (1 - place.coast) * 11 - place.alt * 0.006
+  const july = 18.2 - (place.lat - 58) * 0.5 + (1 - place.coast) * 1.8 - place.coast - place.alt * 0.006
+  const dayOfYear = (day % 365.2425 + 365.2425) % 365.2425
+  return (january + july) / 2 + ((july - january) / 2) * Math.cos((2 * Math.PI * (dayOfYear - 200)) / 365.2425)
+}
+
+/**
+ * Now and then a low comes in over one part of the country, so that there is usually
+ * something to warn about somewhere. 0 to 1.
+ */
+function storminess(place, hour) {
+  const block = Math.floor(hour / 72)
+  const at = (n) => {
+    const centre = 58 + hash(`low-lat:${n}`) * 14
+    const strength = 0.6 + hash(`low-power:${n}`) * 0.4
+    return strength * Math.exp(-(((place.lat - centre) / 2.5) ** 2))
+  }
+  const f = hour / 72 - block
+  return at(block) * Math.sin(Math.PI * f)
+}
+
+/** One hour of weather. `hour` counts whole hours since 1970, UTC. */
+function hourAt(place, hour) {
+  const ms = hour * HOUR_MS
+  const day = hour / 24
+  const low = storminess(place, hour)
+  const winter = 0.5 + 0.5 * Math.cos((2 * Math.PI * ((day % 365.2425) - 15)) / 365.2425)
+
+  const air = noise(`${place.id}:air`, hour, 60) - 0.5
+  const front = noise(`${place.id}:cloud`, hour, 30) * 0.65 + noise(`${place.id}:patch`, hour, 7) * 0.35
+  const cloud = clamp((front - 0.5) * 2.4 + 0.45 + place.coast * 0.12 + low * 0.55, 0, 1)
+
+  const clock = (((hour + norwayOffset(ms)) % 24) + 24) % 24
+  const light = sunTimes(place, Math.floor(day)).hours / 24
+  const swing = (0.5 + 4.5 * Math.min(light, 0.7)) * (1 - 0.55 * cloud) * (1.25 - place.coast * 0.7)
+  // Mild, grey winter weather off the sea; in summer cloud takes the heat away.
+  const blanket = (cloud - 0.5) * (winter * 7 - 3) * (1 - place.coast * 0.6)
+  const temp = round1(seasonal(place, day) + air * (5 + 7 * (1 - place.coast))
+    + swing * Math.cos((2 * Math.PI * (clock - 15)) / 24) + blanket)
+
+  const gustiness = noise(`${place.id}:wind`, hour, 18) * 0.7 + noise(`${place.id}:gust`, hour, 4) * 0.3
+  const wind = round1(Math.max(0.1, gustiness ** 2 * (6 + place.coast * 9) * (0.8 + winter * 0.45) + low ** 2 * (10 + place.coast * 9) - 0.4))
+  const direction = Math.round(noise(`${place.id}:dir`, hour, 40) * 720 + 90) % 360
+
+  const wetness = 1.3 + place.coast * 2.4
+  const soak = Math.max(0, cloud - 0.68) * noise(`${place.id}:wet`, hour, 9) * wetness * (1 + low * 2.2)
+  const rain = soak < 0.1 ? 0 : round1(soak)
+  const kind = temp <= 0.3 ? 'snow' : temp <= 1.8 ? 'sleet' : 'rain'
+  const thunder = kind === 'rain' && rain > 1.5 && temp > 13 && hash(`${place.id}:bolt:${Math.floor(hour / 6)}`) > 0.6
+  const fog = !rain && wind < 2.5 && cloud > 0.4 && noise(`${place.id}:fog`, hour, 11) > 0.74
+
+  const up = elevation(place, ms + HOUR_MS / 2)
+  const sky = up > -0.83 ? 'day' : up > -9 && sunTimes(place, Math.floor(day)).kind === 'polar' ? 'polartwilight' : 'night'
+
+  return { hour, clock, temp, wind, direction, cloud: Math.round(cloud * 100), rain, kind, thunder, fog, sky, symbol: symbolOf({ cloud, rain, kind, thunder, fog, sky }) }
+}
+
+function symbolOf({ cloud, rain, kind, thunder, fog, sky }) {
+  const dark = sky === 'day' ? 'day' : 'night'
+  if (thunder) return `rainshowersandthunder_${dark}`
+  if (rain) {
+    if (kind === 'sleet') return 'sleet'
+    if (cloud < 0.82 && rain < 1.5) return `${kind === 'snow' ? 'snow' : 'rain'}showers_${dark}`
+    const weight = rain < 0.6 ? 'light' : rain > 2.5 ? 'heavy' : ''
+    return `${weight}${kind}`
+  }
+  if (fog) return 'fog'
+  if (cloud < 0.15) return `clearsky_${sky}`
+  if (cloud < 0.4) return `fair_${sky}`
+  if (cloud < 0.72) return `partlycloudy_${sky}`
+  return 'cloudy'
+}
+
+/** The calendar day in Norway that a moment falls on. */
+export const norwayDay = (ms) => Math.floor((ms + norwayOffset(ms) * HOUR_MS) / DAY_MS)
+
+/** The UTC hours that make up one Norwegian calendar day (23 or 25 of them when the clocks move). */
+function hoursOfDay(day) {
+  const first = Math.floor((day * DAY_MS) / HOUR_MS)
+  const hours = []
+  for (let h = first - 2; h < first + 26; h++) if (norwayDay(h * HOUR_MS) === day) hours.push(h)
+  return hours
+}
+
+function dayOf(place, day) {
+  const hours = hoursOfDay(day).map((h) => hourAt(place, h))
+  const temps = hours.map((h) => h.temp)
+  const rain = round1(hours.reduce((sum, h) => sum + h.rain, 0))
+  // The symbol is for the daytime: wet if it rains much at all, otherwise the middle of the day's sky.
+  const daytime = hours.filter((h) => h.clock >= 8 && h.clock <= 20)
+  const wettest = daytime.reduce((a, b) => (b.rain > a.rain ? b : a))
+  const typical = [...daytime].sort((a, b) => a.cloud - b.cloud)[daytime.length >> 1]
+  const symbol = (rain >= 1 && wettest.rain ? wettest : typical.rain ? daytime.find((h) => !h.rain) ?? typical : typical).symbol
+  return { day, hours, high: Math.max(...temps), low: Math.min(...temps), rain, wind: Math.max(...hours.map((h) => h.wind)), symbol }
+}
+
+/** Everything the app shows for one place at one moment. */
+export function forecast(place, ms) {
+  const nowHour = Math.floor(ms / HOUR_MS)
+  const today = norwayDay(ms)
+  const week = Array.from({ length: 7 }, (_, i) => dayOf(place, today + i))
+  const next24 = Array.from({ length: 24 }, (_, i) => hourAt(place, nowHour + i))
+  return { place, now: next24[0], next24, today: week[0], week, sun: sunTimes(place, today) }
+}
