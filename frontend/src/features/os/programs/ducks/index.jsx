@@ -128,6 +128,8 @@ function createEngine(canvas) {
   events.forEach(([name, f]) => canvas.addEventListener(name, f))
   window.addEventListener('pointerdown', remember, true)
   window.addEventListener('blur', release)
+  // Nothing else draws the title: the loop only runs during a round.
+  paint()
 
   return {
     setActive(next) {
