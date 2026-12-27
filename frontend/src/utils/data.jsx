@@ -124,6 +124,7 @@ export const generateImageDescription = (imagePath, projectId) => {
 export const portfolioProjects = [
   {
     id: 'frekvens',
+    readme: 'portfolio/Software engineering/Frekvens/description.md',
     title: {
       en: 'Frekvens',
       no: 'Frekvens'
@@ -154,6 +155,7 @@ export const portfolioProjects = [
   },
   {
     id: 'fjordquest',
+    readme: 'portfolio/Software engineering/Fjordquest adventure/description.md',
     title: {
       en: 'Fjord Quest Adventure',
       no: 'Fjord Quest Adventure'
@@ -169,6 +171,8 @@ export const portfolioProjects = [
   },
   {
     id: 'in2000',
+    readme: 'portfolio/Software engineering/IN2000/Description.md',
+    short: { en: 'VærSmart', no: 'VærSmart' },
     title: {
       en: 'VærSmart Weather App',
       no: 'VærSmart Vær-app'
@@ -186,6 +190,8 @@ export const portfolioProjects = [
   },
   {
     id: '3dpathfinding',
+    readme: 'portfolio/Software engineering/3Dpathfinding/description.md',
+    short: { en: '3D Pathfinding', no: '3D Pathfinding' },
     title: {
       en: '3D Pathfinding: Algorithm Benchmarking',
       no: '3D Pathfinding: Algoritme-benchmarking'
@@ -206,6 +212,8 @@ export const portfolioProjects = [
   },
   {
     id: 'ml-project',
+    readme: 'portfolio/Software engineering/ML project/Description.md',
+    short: { en: 'GraphSynergy', no: 'GraphSynergy' },
     title: {
       en: 'GraphSynergy: Drug Discovery AI',
       no: 'GraphSynergy: AI for legemiddeloppdagelse'
@@ -223,6 +231,9 @@ export const portfolioProjects = [
   },
   {
     id: 'in1060',
+    readme: 'portfolio/Software engineering/IN1060/Description.md',
+    short: { en: 'Temperature Logger', no: 'Temperaturlogger' },
+    video: 'portfolio/Software engineering/IN1060/explaination_video.mp4',
     title: {
       en: 'Smart Temperature Logger',
       no: 'Smart Temperaturlogger'
