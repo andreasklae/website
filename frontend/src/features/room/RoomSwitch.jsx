@@ -2,6 +2,24 @@ import { useLanguage } from '../../contexts/LanguageContext'
 import { loadRoom, useRoomAvailable } from './lib/available'
 import { PHASES, useRoom } from './lib/store'
 
+const Shape = ({ left, className, children }) => (
+  <svg
+    className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 ${className}`} style={{ left }}
+    width="28" height="28" viewBox="0 0 28 28" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"
+  >
+    {children}
+  </svg>
+)
+const Square = (props) => <Shape left="2.25rem" {...props}><rect x="5.5" y="5.5" width="17" height="17" rx="1.5" /></Shape>
+/** The same square with depth to it: lit from above, darkest on the right. */
+const Cube = (props) => (
+  <Shape left="4.75rem" {...props}>
+    <path d="M14 14l9.5-5.5v11L14 25z" fill="currentColor" fillOpacity=".42" stroke="none" />
+    <path d="M14 14L4.500 8.500v11L14 25z" fill="currentColor" fillOpacity=".16" stroke="none" />
+    <path d="M14 3l9.500 5.500v11L14 25l-9.500-5.500v-11zM4.500 8.500L14 14l9.500-5.500M14 14v11" />
+  </Shape>
+)
+
 /** The switch in the top bar, between the flat website and the room. */
 export default function RoomSwitch({ isDark = false }) {
   const { getText } = useLanguage()
@@ -47,11 +65,9 @@ export default function RoomSwitch({ isDark = false }) {
           style={{ left: 'calc(50% + 1.25rem - 1.75rem)' }}
         />
       )}
-      <span
-        className={`absolute inset-0 z-20 text-base font-medium ${isDark ? 'text-white/70' : 'text-gray-700/70'}`}
-      >
-        <span className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 ${on ? '' : 'font-bold text-gray-700'}`} style={{ left: '2.25rem' }}>2D</span>
-        <span className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 transition-colors ${on ? 'font-bold text-[#5a3410]' : isDark ? 'group-hover:text-[#ffcf94]' : 'group-hover:text-[#a35f1c]'}`} style={{ left: '4.75rem' }}>3D</span>
+      <span aria-hidden className={`absolute inset-0 z-20 ${isDark ? 'text-white/75' : 'text-gray-600'}`}>
+        <Square className={`transition-colors ${on ? '' : 'text-gray-800'}`} />
+        <Cube className={`transition-colors ${on ? 'text-[#5a3410]' : isDark ? 'group-hover:text-[#ffcf94]' : 'group-hover:text-[#a35f1c]'}`} />
       </span>
     </button>
   )

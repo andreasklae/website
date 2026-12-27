@@ -337,19 +337,39 @@ function buildCvData(english, norwegian) {
   };
 }
 
-// The CSS reproduces the look of the previous PDFs: A4, generous margins,
-// large bold section headings, hairline rules between sections, blue links.
+// One weight to a file. The website's variable fonts would go into the PDF as
+// Type 3, which prints worse and which some readers of CVs cannot read. These
+// were cut from the same fonts, with fontTools' instancer.
+const FONTS = new URL('./cv-fonts/', import.meta.url);
+
+/** The font files, inside the page itself: it has no address to fetch them from. */
+async function fontFaces() {
+  const face = async (family, file, weight) => {
+    const data = await readFile(fileURLToPath(new URL(file, FONTS)), 'base64');
+    return `@font-face { font-family: "${family}"; font-weight: ${weight}; src: url(data:font/ttf;base64,${data}) format("truetype"); }`;
+  };
+  return (await Promise.all([
+    face('Newsreader', 'newsreader-600.ttf', 600),
+    face('Instrument Sans', 'instrument-sans-400.ttf', 400),
+    face('Instrument Sans', 'instrument-sans-700.ttf', 700),
+  ])).join('\n');
+}
+
+// A4, generous margins, large serif section headings, hairline rules between
+// sections, blue links. The CV in the room and on its computer is set by
+// frontend/src/features/room/lib/cvPages.js, which has to agree with this.
 const PDF_CSS = `
   @page { size: A4; margin: 20mm 10mm 18mm; }
   body {
-    font-family: "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-family: "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
     font-size: 11pt; line-height: 1.55; color: #1a1a1a; margin: 0;
   }
-  h1 { font-size: 28pt; line-height: 1.15; margin: 0 0 8pt; letter-spacing: -0.4pt; break-after: avoid; }
+  h1, h2, h3 { font-family: Newsreader, Georgia, serif; font-weight: 600; }
+  h1 { font-size: 28pt; line-height: 1.15; margin: 0 0 8pt; break-after: avoid; }
   h2 { font-size: 20pt; line-height: 1.2; margin: 26pt 0 10pt; break-after: avoid; }
   h3 { font-size: 13pt; line-height: 1.3; margin: 16pt 0 2pt; break-after: avoid; }
   p { margin: 4pt 0 10pt; orphans: 3; widows: 3; }
-  h3 + p em, p > em:only-child { color: #1a1a1a; }
+  em { font-style: normal; color: #6a6a6a; }
   ul { margin: 4pt 0 10pt; padding-left: 16pt; }
   li { margin: 2pt 0; }
   hr { border: 0; border-top: 1pt solid #bfbfbf; margin: 20pt 0; }
@@ -361,6 +381,7 @@ async function buildPdfs(sources) {
   const { marked } = await import('marked');
   const { chromium } = await import('playwright');
 
+  const fonts = await fontFaces();
   let browser;
   try {
     browser = await chromium.launch();
@@ -380,9 +401,10 @@ async function buildPdfs(sources) {
       await page.setContent(
         `<!doctype html><html lang="${source.lang}"><head><meta charset="utf-8">` +
           `<title>Andreas Klæboe — CV (${source.lang.toUpperCase()})</title>` +
-          `<style>${PDF_CSS}</style></head><body>${html}</body></html>`,
+          `<style>${fonts}${PDF_CSS}</style></head><body>${html}</body></html>`,
         { waitUntil: 'load' },
       );
+      await page.evaluate(() => document.fonts.ready);
       const target = fileURLToPath(new URL(source.file.replace(/\.md$/, '.pdf'), DOCS));
       await page.pdf({ path: target, preferCSSPageSize: true, printBackground: true });
       await page.close();

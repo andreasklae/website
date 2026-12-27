@@ -49,7 +49,7 @@ function Window({ win, active, awake, onOpen }) {
   const frame = useRef(null)
   const gone = useShrinking(frame, win)
   const program = programOf(win.id)
-  const { title } = program
+  const title = program.heading ?? program.title
   const Run = program.run
 
   // The desktop is shown scaled, so a pixel of the mouse is not a pixel of it.

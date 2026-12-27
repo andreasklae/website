@@ -1,6 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
-import { useLanguage } from '../contexts/LanguageContext'
+import { LANGUAGES, useLanguage } from '../contexts/LanguageContext'
 import LanguageToggle from './LanguageToggle'
 import RoomSwitch from '../features/room/RoomSwitch'
 import { getAssetPath } from '../utils/paths'
@@ -151,17 +151,17 @@ const Navbar = () => {
                 ))}
               </div>
 
-              {/* Language Toggle - Desktop Only; fade like nav (no extra wrapper) */}
+              {/* Desktop only; fades like the nav */}
               <div className={`hidden md:flex items-center space-x-4 transition-opacity duration-300 ${collapsedActive ? 'opacity-0' : 'opacity-100'}`}>
                 <RoomSwitch isDark={isDarkMode} />
-                <LanguageToggle isDark={isDarkMode} />
+                {LANGUAGES.length > 1 && <LanguageToggle isDark={isDarkMode} />}
               </div>
             </div>
 
             {/* Mobile Language Toggle - Top Right, hides on scroll down */}
-            <div className={`md:hidden fixed right-6 z-[60] px-6 py-3 transition-transform duration-300 ${isCollapsed ? '-translate-y-full' : 'translate-y-0'} `} style={{ top: '0.75rem' }}>
+            {LANGUAGES.length > 1 && <div className={`md:hidden fixed right-6 z-[60] px-6 py-3 transition-transform duration-300 ${isCollapsed ? '-translate-y-full' : 'translate-y-0'} `} style={{ top: '0.75rem' }}>
               <LanguageToggle isDark={isDarkMode} />
-            </div>
+            </div>}
 
             {/* Floating Action Button - Mobile Only */}
             <div className="md:hidden fixed bottom-6 right-6 z-[60]">

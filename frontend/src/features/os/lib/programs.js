@@ -16,6 +16,7 @@ const PROJECTS = portfolioProjects.map((project) => ({
 export const DESKTOP_ICONS = [
   { id: BROWSER, title: 'Browser' },
   { id: 'projects', title: 'Projects', icon: 'folder', folder: PROJECTS, size: { w: 520, h: 360 } },
+  { id: 'cv', title: 'CV.doc', heading: 'CV.doc - KlæbWord', icon: 'document', size: { w: 856, h: 640 }, run: lazy(() => import('../programs/word')) },
   { id: 'campus', title: 'Campus', size: { w: 840, h: 640 }, run: lazy(() => import('../programs/campus')) },
   { id: 'varsmart', title: 'VærSmart', icon: 'in2000', size: { w: 372, h: 700 }, run: lazy(() => import('../programs/varsmart')) },
   { id: 'rocket', title: 'Asteroid Run', size: { w: 520, h: 640 }, run: lazy(() => import('../programs/rocket')) },

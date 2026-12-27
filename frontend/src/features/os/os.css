@@ -25,6 +25,9 @@
 
 .kos-icons { position: absolute; inset: 0; display: flex; flex-flow: column wrap; align-content: flex-start; padding: 12px 8px; gap: 8px; }
 .kos-icon { width: 104px; height: 92px; padding: 5px 2px; background: none; border: 0; color: #fff !important; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* Eight in a column, and no more than that: the next one starts a new column. */
+.kos-desktop > .kos-icons { gap: 3px; }
+.kos-desktop > .kos-icons .kos-icon { height: 83px; }
 .kos-icon:focus { outline: none; }
 .kos-icon-image { position: relative; display: block; line-height: 0; }
 .kos-icon-name { padding: 1px 4px; border: 1px solid transparent; text-align: center; }

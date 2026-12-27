@@ -4,6 +4,7 @@ import { DoubleSide, MeshStandardMaterial } from 'three'
 import { getAssetPath } from '../../../utils/paths'
 import { inRoom } from '../../photography/album3d/lib/roomLight'
 import { prefersReducedMotion, useMotion } from '../../photography/album3d/lib/motion'
+import { loadCvFonts } from '../lib/cvFonts'
 import { PAPER, cvPages, fontOf, paintPage } from '../lib/cvPages'
 import { cv, turnHeld } from '../lib/held'
 import { SHEET, TURNED, bendSheet, canvasTexture, sheetGeometry } from '../lib/paper'
@@ -70,7 +71,8 @@ function usePages(language, open) {
     let live = true
     const made = []
     const file = getAssetPath(`docs/CV_Andreas_Klaeboe_${language === 'no' ? 'NO' : 'EN'}.md`)
-    fetch(file).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status)))).then((markdown) => {
+    const text = fetch(file).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
+    Promise.all([text, loadCvFonts()]).then(([markdown]) => {
       if (!live) return
       const ruler = document.createElement('canvas').getContext('2d')
       const measure = (text, style) => { ruler.font = fontOf(style); return ruler.measureText(text).width }

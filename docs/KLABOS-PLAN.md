@@ -75,3 +75,18 @@ Andreas asked for it to work, everywhere in the world, without a server and with
   `serious.js`, about dangerous weather, was written by hand. Age and hobbies are gone.
 - Not tested: a browser's real question about the position (it was stood in for), Safari,
   Firefox, and the published site's own address against these services.
+
+## The CV as a document (2026-12-27)
+
+`CV.doc` on the desktop opens in KlæbWord (`programs/word`): read-only, scrolled page by page,
+in English or Norwegian, with the PDFs to save. It is set by `room/lib/cvPages.js`, the same as
+the folder in the room, from the Markdown the PDFs are made from. Edit the Markdown, run
+`npm run cv`, and all three follow.
+
+The CV is in the fonts of Andreas's app Betty: Newsreader for headings, Instrument Sans for the
+rest, both under the Open Font License (`frontend/public/fonts/licenses`). The PDFs use fixed
+cuts of them in `scripts/cv-fonts`, since the variable ones end up as Type 3 in a PDF. The
+styles stand in two places that have to agree: `PDF_CSS` in `scripts/build-cv.mjs` and `STYLE`
+in `cvPages.js`. Page breaks can differ slightly between them.
+
+Eight icons fill the first column of the desktop. A ninth starts the next one, under the windows.

@@ -1,4 +1,5 @@
-// Sets the CV on A4 pages, the way the PDF is set.
+// Sets the CV on A4 pages, the way the PDF is set. For the folder in the room,
+// and for the word processor on its computer.
 //
 // It is read from the same Markdown the PDFs are made from, so what is in the
 // folder is always the CV as it is now. In points, from the top left. The
@@ -10,30 +11,33 @@ const BOTTOM = PAPER.h - 51
 const LEFT = 28.5
 const RIGHT = PAPER.w - 28.5
 const INK = '#1a1a1a'
+const FAINT = '#6a6a6a'
 const LINK = '#1155cc'
 
 const STYLE = {
-  h1: { size: 28, line: 1.15, before: 0, after: 8, bold: true },
-  h2: { size: 20, line: 1.2, before: 26, after: 10, bold: true },
-  h3: { size: 13, line: 1.3, before: 16, after: 2, bold: true },
+  h1: { size: 28, line: 1.15, before: 0, after: 8, bold: true, serif: true },
+  h2: { size: 20, line: 1.2, before: 26, after: 10, bold: true, serif: true },
+  h3: { size: 13, line: 1.3, before: 16, after: 2, bold: true, serif: true },
   p: { size: 11, line: 1.55, before: 4, after: 10 },
   li: { size: 11, line: 1.55, before: 2, after: 2, indent: 16 },
   hr: { before: 20, after: 20 },
 }
 
-export const fontOf = ({ size, bold, italic }) =>
-  `${italic ? 'italic ' : ''}${bold ? '700 ' : ''}${size}px "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif`
+/** Load them first, with cvFonts.js. */
+export const fontOf = ({ size, bold, serif }) => (serif
+  ? `600 ${size}px Newsreader, Georgia, serif`
+  : `${bold ? 700 : 400} ${size}px "Instrument Sans", "Helvetica Neue", Helvetica, Arial, sans-serif`)
 
-/** **bold**, *italic* and [links](to), as runs of plain text. */
+/** **bold**, *dates* and [links](to), as runs of plain text. */
 function runs(text) {
   const out = []
-  const re = /\*\*(.+?)\*\*|\*(.+?)\*|\[(.+?)\]\((?:[^()]|\([^()]*\))*\)/g
+  const re = /\*\*(.+?)\*\*|\*(.+?)\*|\[(.+?)\]\(((?:[^()]|\([^()]*\))*)\)/g
   let at = 0
   for (const m of text.matchAll(re)) {
     if (m.index > at) out.push({ text: text.slice(at, m.index) })
     if (m[1]) out.push({ text: m[1], bold: true })
-    else if (m[2]) out.push({ text: m[2], italic: true })
-    else out.push({ text: m[3], link: true })
+    else if (m[2]) out.push({ text: m[2], faint: true })
+    else out.push({ text: m[3], link: m[4] })
     at = m.index + m[0].length
   }
   if (at < text.length) out.push({ text: text.slice(at) })
@@ -67,7 +71,7 @@ function wrap(block, measure) {
     let line = []
     let x = 0
     for (const run of runs(source)) {
-      const look = { size: style.size, bold: style.bold || run.bold, italic: run.italic, link: run.link }
+      const look = { size: style.size, bold: style.bold || run.bold, serif: style.serif, faint: run.faint, link: run.link }
       for (const word of run.text.split(/(?<=\s)/)) {
         const w = measure(word, look)
         if (x > 0 && x + measure(word.trimEnd(), look) > width) { out.push(line); line = []; x = 0 }
@@ -108,7 +112,7 @@ export function cvPages(markdown, measure) {
       b.set.forEach((words, n) => {
         const base = y + (n + 0.5) * size * line + size * 0.35
         if (b.kind === 'li' && n === 0) page.push({ dot: true, x: LEFT + 5, y: base - size * 0.33 })
-        for (const w of words) page.push({ ...w, x: LEFT + indent + w.x, y: base, colour: w.link ? LINK : INK })
+        for (const w of words) page.push({ ...w, x: LEFT + indent + w.x, y: base, colour: w.link ? LINK : w.faint ? FAINT : INK })
       })
     }
     y += b.height
