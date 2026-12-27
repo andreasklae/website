@@ -216,7 +216,9 @@ export async function buildImageIndex({ publicDir, outDir, force = false, log = 
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker))
 
-  await fs.writeFile(cachePath, JSON.stringify(nextCache))
+  // In a fixed order: they finish in any order, and the file is committed.
+  const sorted = Object.fromEntries(Object.entries(nextCache).sort(([a], [b]) => (a < b ? -1 : 1)))
+  await fs.writeFile(cachePath, JSON.stringify(sorted))
   log(`[albums] derivatives: ${built} built, ${reused} reused${missing.length ? `, ${missing.length} missing` : ''}`)
   if (missing.length) missing.slice(0, 10).forEach((m) => log(`[albums]   missing: ${m}`))
 
