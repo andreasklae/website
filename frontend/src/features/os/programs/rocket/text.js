@@ -1,0 +1,28 @@
+export const TEXT = {
+  en: {
+    label: 'Asteroid Run. Steer with the arrow keys, start with space.',
+    title: ['ASTEROID', 'RUN'],
+    start: ['PRESS SPACE TO START'],
+    steer: '← → OR A D TO STEER',
+    best: 'BEST',
+    paused: 'PAUSED',
+    resume: 'PRESS A KEY',
+    crashed: 'CRASHED!',
+    record: 'NEW BEST!',
+    again: 'SPACE: TRY AGAIN',
+    route: 'A* WOULD HAVE GONE HERE',
+  },
+  no: {
+    label: 'Asteroideferd. Styr med piltastene, start med mellomrom.',
+    title: ['ASTEROIDE', 'FERD'],
+    start: ['TRYKK MELLOMROM', 'FOR Å STARTE'],
+    steer: 'STYR MED ← → ELLER A D',
+    best: 'REKORD',
+    paused: 'PAUSE',
+    resume: 'TRYKK EN TAST',
+    crashed: 'KRASJ!',
+    record: 'NY REKORD!',
+    again: 'MELLOMROM: PRØV IGJEN',
+    route: 'A* VILLE FLØYET HER',
+  },
+}
