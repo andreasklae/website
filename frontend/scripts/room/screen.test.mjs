@@ -5,7 +5,8 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import {
   SCREEN, between, facingPose, pageMatrix, screenMatrix, windowRect,
 } from '../../src/features/room/lib/screen.js'
-import { deskLayout, roomShot } from '../../src/features/room/lib/desk.js'
+import { BOARD, CASE_BACK_Z, CASE_FRONT_Z, CASE_TOP_Y, ROOM_DEPTH } from '../../src/features/photography/album3d/lib/room.js'
+import { DESK, deskLayout, roomShot, roomStand } from '../../src/features/room/lib/desk.js'
 
 const FOV = 30
 const { screen, left, right } = deskLayout(1)
@@ -72,10 +73,27 @@ test('the screen shrinks at an even rate, and the ends are the ends', () => {
   for (let i = 1; i < d.length; i++) assert.ok(d[i] > d[i - 1])
 })
 
-test('the room view takes in the bookcase and the whole desk', () => {
-  const shot = roomShot(-1, 1)
-  assert.ok(right > left)
-  assert.ok(shot.target[0] - shot.box[0] / 2 < -1 && shot.target[0] + shot.box[0] / 2 > right)
+test('the room view has the bookcase and the whole desk in it, whatever the window', () => {
+  const [booksLeft, booksRight] = [-1, 1]
+  const shot = roomShot(booksLeft, booksRight)
+  const { right, front, back } = deskLayout(booksRight)
+  const caseLeft = booksLeft - 0.02 - BOARD
+  for (const aspect of [0.6, 0.75, 1, 1.2, 1.43, 1.67, 2.4, 3.2]) {
+    const { x, distance } = roomStand(shot, FOV, aspect)
+    assert.ok(distance < CASE_BACK_Z + ROOM_DEPTH - 1, `inside the room at ${aspect}`)
+    // The mouse in each corner, which sways the view.
+    for (const [mx, my] of [[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const [dx, dy] = [mx * 0.55, my * 0.22]
+      const c = new PerspectiveCamera(FOV, aspect, 0.1, 70)
+      c.position.set(x + dx, shot.height + dy, distance)
+      c.lookAt(x + dx * 0.35, shot.lookY + dy * 0.35, 0)
+      c.updateMatrixWorld()
+      for (const p of [[caseLeft, 0, CASE_FRONT_Z], [caseLeft, CASE_TOP_Y - 1, CASE_FRONT_Z], [right, DESK.top, front], [right, DESK.top, back]]) {
+        const v = new Vector3(...p).project(c)
+        assert.ok(Math.abs(v.x) < 0.995, `${p} at ${aspect}, mouse ${mx},${my}: ${v.x.toFixed(3)}`)
+      }
+    }
+  }
 })
 
 test('a page narrowed by a scrollbar stays put, and is not stretched', () => {

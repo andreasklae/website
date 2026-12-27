@@ -55,9 +55,10 @@ export const PANEL_Z = WALL_Z + 0.07
  * How deep the room runs forward. The camera backs away from the shelf until
  * the row fits ACROSS the frame, so a tall phone puts it four times as far out
  * as a laptop does — and if the room ends short of that, the viewer is stood
- * outside their own walls.
+ * outside their own walls. The view of the whole room needs the most: a window
+ * taller than it is wide stands 45 off.
  */
-export const ROOM_DEPTH = 34
+export const ROOM_DEPTH = 60
 
 /**
  * Where the case's boards sit: a plinth at the bottom, the album bay, and

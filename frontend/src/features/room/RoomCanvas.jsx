@@ -85,7 +85,7 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
         dpr={[1, 1.5]}
         shadows={{ type: BasicShadowMap, autoUpdate: false }}
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: true, stencil: false }}
-        camera={{ fov: 30, position: [0, 0.10, 3.35], near: 0.1, far: 40 }}
+        camera={{ fov: 30, position: [0, 0.10, 3.35], near: 0.1, far: 70 }}
         key={attempt}
         // A click on nothing in particular is a step back.
         onPointerMissed={() => {

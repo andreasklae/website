@@ -1,7 +1,7 @@
 // Where the desk stands, and the computer on it.
 
 import {
-  BOARD, FLOOR_Y, METRE, SLIDE_ROOM, WALL_Z,
+  BOARD, CASE_FRONT_Z, FLOOR_Y, METRE, SLIDE_ROOM, WALL_Z,
 } from '../../photography/album3d/lib/room.js'
 import { SCREEN } from './screen.js'
 
@@ -34,16 +34,35 @@ export function deskLayout(booksRight) {
   }
 }
 
+/** Air beside whatever stands at either end. It has to outlast the view drifting with the mouse. */
+const ROOM_MARGIN = 0.55
+
 /** The whole wall: bookcase on one side, desk on the other. */
 export function roomShot(booksLeft, booksRight) {
-  const { right } = deskLayout(booksRight)
-  const left = booksLeft - 0.6
+  const { right, front } = deskLayout(booksRight)
   return {
-    box: [right + 0.4 - left, 7.4],
-    pad: 1.04,
-    target: [(left + right + 0.4) / 2, -1.2, 0],
     height: 0.35,
+    lookY: -1.2,
+    tall: 7.7,
+    left: { x: booksLeft - 0.2 - ROOM_MARGIN, z: CASE_FRONT_Z },
+    right: { x: right + ROOM_MARGIN, z: front },
   }
+}
+
+/**
+ * Where to stand to have both ends of that wall in view, whatever the window.
+ *
+ * The desk comes further into the room than the bookcase, so it needs more of
+ * the frame: the two ends are solved each at its own depth, not as one flat box.
+ */
+export function roomStand({ left, right, tall }, fov, aspect) {
+  const slope = Math.tan((fov * Math.PI) / 360)
+  const across = slope * aspect
+  const wide = ((right.x - left.x) / across + left.z + right.z) / 2
+  const distance = Math.max(wide, tall / 2 / slope)
+  // The same air on both sides, also where the height decides.
+  const x = (left.x + right.x + (right.z - left.z) * across) / 2
+  return { x, distance }
 }
 
 /** The desk from a chair pushed well back: all of the top, and what is on it. */

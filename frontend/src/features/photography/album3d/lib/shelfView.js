@@ -9,7 +9,6 @@
 // position, which means this maths has to live somewhere importable.
 
 import { MathUtils } from 'three'
-import { ROOM_DEPTH } from './room.js'
 
 /**
  * How far to the right of the shelf the camera stands, and how far the row is
@@ -47,11 +46,11 @@ export const ZOOM = { min: 0.5, max: 1.7, start: 0.68 }
  * The furthest the camera may go, whatever the viewport.
  *
  * Framing the row by WIDTH means a narrow window pushes the camera back until
- * the row fits across it, and on a tall phone that is already several metres;
- * multiplied by a zoom-out it would put the viewer outside their own walls.
+ * the row fits across it, and on a tall phone that is already several metres.
+ * Beyond this the books are too small to be worth looking at.
  * The row is allowed to overflow a very narrow frame instead.
  */
-export const MAX_DISTANCE = ROOM_DEPTH * 0.62
+export const MAX_DISTANCE = 21
 
 /** Distance at which a w x h box exactly fills the frame, with padding. */
 export function fitDistance(fov, aspect, [w, h], pad) {

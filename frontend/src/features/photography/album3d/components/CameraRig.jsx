@@ -10,7 +10,7 @@ import { prefersReducedMotion, useMotion } from '../lib/motion'
 import { TURNED_X } from './AlbumBook'
 import { lampLevel } from '../lib/lampLevel'
 import { between, facingPose, pageMatrix, screenMatrix, toCss, windowRect } from '../../../room/lib/screen'
-import { SCREEN_BOX } from '../../../room/lib/desk'
+import { SCREEN_BOX, roomStand } from '../../../room/lib/desk'
 import { wheelSteps } from '../../../room/lib/wheel'
 import stage, { pageAspect, place as placePage } from '../../../room/lib/stage'
 import { BROWSER, PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
@@ -187,18 +187,24 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
 
   const glass = useMemo(() => screenMatrix(screen), [screen])
 
-  /** Standing in the middle of the room, or at the desk, looking at all of it. */
+  /** Standing back from something, looking at all of it. */
   const poseAt = (shot, parallax, aspect) => {
     const distance = Math.min(MAX_DISTANCE, fitDistance(camera.fov, aspect, shot.box, shot.pad))
+    return drifting(shot.target, shot.height, distance, parallax)
+  }
+  /** Looking at a point from straight in front of it, and swaying with the mouse. */
+  const drifting = ([x, y, z], height, distance, parallax) => {
     const dx = pointer.x * parallax.x
     const dy = pointer.y * parallax.y
-    const [x, y, z] = shot.target
     return {
-      position: [x + dx, shot.height + dy, distance],
+      position: [x + dx, height + dy, distance],
       look: [x + dx * 0.35, y + dy * 0.35, z],
     }
   }
-  const roomPose = (aspect) => poseAt(shots.room, ROOM_PARALLAX, aspect)
+  const roomPose = (aspect) => {
+    const { x, distance } = roomStand(shots.room, camera.fov, aspect)
+    return drifting([x, shots.room.lookY, 0], shots.room.height, distance, ROOM_PARALLAX)
+  }
 
   /** Close up on the screen, square on to it. */
   const screenPose = (aspect) => {

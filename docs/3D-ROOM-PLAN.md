@@ -247,3 +247,9 @@ for visitors on phones.
   Running always would mean redrawing the room for ever, which is what was slow at first.
   Held: 16.7 ms a frame (median), 28 at the 95th percentile, development build; 0 redraws after.
 - With reduced motion the sea stands still.
+
+**Third review, 2026-12-27.** Happy with the room. In a narrow window its ends were cut off:
+the camera had a furthest distance, and the framing took no account of the desk standing
+nearer than the bookcase. `roomStand` in `lib/desk.js` now solves both ends at their own
+depth for any window, and a test projects them with the mouse in every corner. The room is
+60 deep so that there is somewhere to stand.
