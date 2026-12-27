@@ -32,9 +32,9 @@ export default function Varsmart({ active }) {
   const [now, setNow] = useState(() => Date.now())
   const [refreshed, setRefreshed] = useState(0)
   // How many times each bubble has been asked, from anywhere so that no two visits begin alike.
-  // The main one also says hello, the first time it is seen.
+  // The main one also thinks and types on its own, whenever the place is another than last seen.
   const [requests, setRequests] = useState(() => { const n = Math.floor(Math.random() * 1000) * 3; return { now: n, day: n, week: n } })
-  const [greeted, setGreeted] = useState(false)
+  const [greeted, setGreeted] = useState(null)
   const [toast, setToast] = useState(null)
 
   useEffect(() => { save(state) }, [state])
@@ -75,7 +75,7 @@ export default function Varsmart({ active }) {
   const change = (patch) => setState((s) => ({ ...s, ...patch }))
   const say = (text) => setToast((t) => ({ n: (t?.n ?? 0) + 1, text }))
   const go = (id) => {
-    if (tab === 'home' && id !== 'home') setGreeted(true)
+    if (tab === 'home' && id !== 'home') setGreeted(place.id)
     setTab(id)
   }
   const choose = (chosen) => { change({ place: chosen }); go('home') }
@@ -110,7 +110,7 @@ export default function Varsmart({ active }) {
           {tab === 'home' && (
             <Home
               place={place} forecast={forecast} source={source} fetched={fetched} now={now} warnings={nearby} alerts={alerts.source} advice={advice}
-              background={state.background} active={active} requests={requests} greet={!greeted}
+              background={state.background} active={active} requests={requests} greet={greeted !== place.id}
               onAsk={(topic) => setRequests((r) => ({ ...r, [topic]: r[topic] + 1 }))}
               favourite={isFavourite(place)} onFavourite={() => toggleFavourite(place)}
               onRefresh={refresh} refreshed={refreshed}

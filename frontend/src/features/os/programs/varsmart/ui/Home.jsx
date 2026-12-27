@@ -125,7 +125,7 @@ export default function Home({ place, forecast, source, fetched, now, warnings, 
       ) : (
         <div className="vs-stack">
           <Current forecast={forecast} source={source} fetched={fetched} now={now} favourite={favourite} onFavourite={onFavourite} onRefresh={onRefresh} refreshed={refreshed} />
-          <SpeakingPraktisk greet={greet} {...talk('now')} />
+          <SpeakingPraktisk key={`now-${place.id}`} greet={greet} {...talk('now')} />
           <Warnings key={place.id} warnings={warnings} place={place} alerts={alerts} />
           <Hours key={`hours-${place.id}`} hours={forecast.next24} />
           <SpeakingPraktisk small {...talk('day')} />

@@ -9,10 +9,11 @@ const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matc
 export function useTypewriter(text, request, active, greet) {
   const [state, setState] = useState(() => ({ request: greet ? -1 : request, text, shown: null }))
 
-  // A new request starts from nothing; a new text by any other road ends the typing.
+  // A new request starts from nothing. So does a new text in the middle of it, as when the
+  // warnings come in after the forecast; at any other time a new text is just there.
   let current = state
   if (state.request !== request || state.text !== text) {
-    const start = state.request !== request && active && !still()
+    const start = (state.request !== request || state.shown !== null) && active && !still()
     current = { request, text, shown: start ? -1 : null }
     setState(current)
   } else if (!active && state.shown !== null) {
