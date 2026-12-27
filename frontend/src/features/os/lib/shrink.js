@@ -1,5 +1,5 @@
 /** How long a window takes down to its button in the bar, or up again. */
-export const SHRINK_MS = 240
+export const SHRINK_MS = 180
 
 /**
  * What to do to a window at `frame` to have it a share `k` of the way to `task`,

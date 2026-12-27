@@ -8,7 +8,7 @@ import { DESK } from '../lib/desk'
 import { glassMaterial } from '../lib/glassMaterial'
 import { SHEET, paintPrints } from '../lib/keys'
 import { cable, keyboard, monitor, stand } from '../lib/machine'
-import { SCREEN, screenMatrix } from '../lib/screen'
+import { RIM, SCREEN, screenMatrix } from '../lib/screen'
 import { travel } from '../lib/travel'
 import { cursor } from '../lib/pointing'
 import { PLACES, useRoom } from '../lib/store'
@@ -40,7 +40,7 @@ export default function Computer({ layout }) {
   const matrix = useMemo(() => screenMatrix(layout.screen), [layout])
   const parts = useMemo(() => ({
     machine: monitor(), foot: stand(), keys: keyboard(),
-    lead: keyboardLead(layout.keyboard.position, layout.screen.position), glass: new PlaneGeometry(SCREEN.w, SCREEN.h),
+    lead: keyboardLead(layout.keyboard.position, layout.screen.position), glass: new PlaneGeometry(...[SCREEN.w, SCREEN.h].map((v) => v + (RIM.seen + RIM.behind) * 2)),
   }), [layout])
   const glass = useMemo(glassMaterial, [])
   const [plastic, printed] = useMemo(() => {

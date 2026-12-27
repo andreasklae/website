@@ -10,6 +10,7 @@ import { seeded } from '../../photography/album3d/lib/material.js'
 import { FLOOR_Y } from '../../photography/album3d/lib/room.js'
 import { DESK } from './desk.js'
 import { BLOCK, KEYS, PITCH, SHEET } from './keys.js'
+import { RIM, SCREEN } from './screen.js'
 import { loft, ring } from './solids.js'
 
 const CASE = '#d3c8aa'
@@ -39,13 +40,14 @@ export function monitor() {
   const { build, put, box } = builder()
   const y = -0.05
   const o = { y, n: 8 }
+  const [w, h, r] = [SCREEN.w + RIM.seen * 2, SCREEN.h + RIM.seen * 2, SCREEN.radius + RIM.seen]
   put(loft([
     ring(2.14, 1.8, 0.1, -0.42, o), ring(2.2, 1.86, 0.11, -0.38, o),
     ring(2.2, 1.86, 0.11, 0.03, o), ring(2.19, 1.85, 0.11, 0.062, o), ring(2.165, 1.825, 0.105, 0.088, o),
     ring(2.12, 1.78, 0.09, 0.102, o), ring(2.06, 1.72, 0.07, 0.106, o),
     // Down into the opening, a slope rather than a step.
     ring(1.8, 1.4, 0.1, 0.1, { n: 8 }), ring(1.775, 1.375, 0.1, 0.092, { n: 8 }), ring(1.755, 1.355, 0.1, 0.075, { n: 8 }),
-    ring(1.62, 1.22, 0.075, 0.014, { n: 8 }), ring(1.58, 1.18, 0.065, 0.004, { n: 8 }),
+    ring(w + 0.04, h + 0.04, r + 0.01, 0.014, { n: 8 }), ring(w, h, r, 0.004, { n: 8 }),
   ], [true, false]), at(0, 0, 0), CASE)
 
   const b = { y: y + 0.01, n: 6 }

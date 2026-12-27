@@ -50,7 +50,12 @@
   border-color: var(--dark) var(--light) var(--light) var(--dark); box-shadow: inset 1px 1px var(--shade);
 }
 .kos-window { transform-origin: 0 0; position: absolute; display: flex; flex-direction: column; padding: 3px; }
-.kos-browser { z-index: 100000; pointer-events: none; }
+.kos-browser { z-index: 100000; pointer-events: none; overflow: hidden; }
+.kos-browser .kos-body { background: #fff; }
+/* On its way to the bar it is its icon and its name, as its button there is. */
+.kos-browser.is-small .kos-title button { display: none; }
+/* Over the whole screen, its buttons have to keep clear of the round corners. */
+.kos-window.is-maximized > .kos-title { height: 28px; padding: 0 20px; }
 .kos-title { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 2px 0 4px; flex: none; color: #d0d0d0; background: linear-gradient(90deg, #808080, #b5b5b5); touch-action: none; }
 .is-active > .kos-title { color: #fff; background: linear-gradient(90deg, var(--blue), #1084d0); }
 .kos-title span { flex: 1; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -65,20 +70,27 @@
 .kos button:focus-visible, .kos a:focus-visible, .kos-read:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 
 /* In from the ends, where the glass is round. */
-.kos-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 34px; padding: 3px 26px; flex: none; }
-.kos-task { display: flex; align-items: center; gap: 5px; flex: 0 1 150px; min-width: 0; height: 26px; padding: 0 6px; }
+.kos-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 34px 2px; flex: none; font-size: 15px; }
+.kos-task { display: flex; align-items: center; gap: 5px; flex: 0 1 164px; min-width: 0; height: 32px; padding: 0 8px; }
 .kos-task svg { flex: none; }
 .kos-task span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kos-task[aria-pressed='true'] { font-weight: bold; background: repeating-conic-gradient(#fff 0 25%, var(--face) 0 50%) 0 0 / 2px 2px; }
-.kos-tray { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
+.kos-tray { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
 
-.kos-power { flex: none; justify-content: center; width: 30px; }
+.kos-power { flex: none; justify-content: center; width: 38px; }
 
 /* Switched off: the picture falls in to a line and a dot, and then the name wanders about. */
 .kos-asleep { position: absolute; inset: 0; background: #000; overflow: hidden; }
 .kos-asleep::before { content: ''; position: absolute; inset: 0; background: #dff; animation: kos-off 0.42s ease-in forwards; }
 @keyframes kos-off { 55% { transform: scale(1, 0.006); } 100% { transform: scale(0, 0.006); } }
-.kos-asleep p { position: absolute; left: 0; top: 0; margin: 0; font: 64px Georgia, serif; white-space: nowrap; }
+.kos-asleep div { position: absolute; left: 0; top: 0; animation: kos-across 2.9s linear infinite alternate; }
+.kos-asleep p { margin: 0; font: 64px/1.2 Georgia, serif; white-space: nowrap; color: #d8d8d8; animation: kos-down 2.3s linear infinite alternate; }
+.kos-asleep i { color: #ffd84a; }
+.kos-asleep.is-still * { animation-play-state: paused; }
+/* 1024 by 768, less its own size. Two animations of transforms alone: nothing is painted again. */
+@keyframes kos-across { to { transform: translateX(calc(1024px - 100%)); } }
+@keyframes kos-down { to { transform: translateY(calc(768px - 100%)); } }
+@media (prefers-reduced-motion: reduce) { .kos-asleep div, .kos-asleep p { animation: none; } .kos-asleep div { left: 330px; top: 340px; } }
 
 .kos-project { height: 100%; display: flex; flex-direction: column; padding: 8px; }
 .kos-tabs { display: flex; position: relative; z-index: 1; margin-bottom: -1px; padding-left: 2px; }

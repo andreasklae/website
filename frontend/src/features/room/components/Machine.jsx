@@ -1,36 +1,15 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback } from 'react'
 import Desktop from '../../os/components/Desktop'
 import { DESKTOP } from '../../os/lib/screen'
 import computer from '../lib/computer'
 import { PHASES, PLACES, pinned, useRoom } from '../lib/store'
 
-/** How often the name on a sleeping screen takes a step. */
-const STEP_MS = 120
-
-/** A screen that has been turned off, with the computer's name wandering about on it. */
-function Asleep({ moving }) {
-  const name = useRef()
-  const at = useRef({ x: 300, y: 240, dx: 5, dy: 4 }).current
-  useEffect(() => {
-    const step = () => {
-      const [w, h] = [DESKTOP.w - name.current.offsetWidth, DESKTOP.h - name.current.offsetHeight]
-      if (at.x + at.dx < 0 || at.x + at.dx > w) at.dx = -at.dx
-      if (at.y + at.dy < 0 || at.y + at.dy > h) at.dy = -at.dy
-      at.x += at.dx
-      at.y += at.dy
-      name.current.style.transform = `translate(${at.x}px, ${at.y}px)`
-    }
-    step()
-    if (!moving || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined
-    const t = setInterval(step, STEP_MS)
-    return () => clearInterval(t)
-  }, [moving, at])
-  return (
-    <div className="kos-asleep">
-      <p ref={name} style={{ color: '#d8d8d8' }}>Klæb<b>OS</b> <i style={{ color: '#ffd84a' }}>01</i></p>
-    </div>
-  )
-}
+/** A screen that has been turned off, with the computer's name bouncing about on it. */
+const Asleep = ({ moving }) => (
+  <div className={`kos-asleep ${moving ? '' : 'is-still'}`}>
+    <div><p>Klæb<b>OS</b> <i>01</i></p></div>
+  </div>
+)
 
 /**
  * The computer itself: KlæbOS, laid on the glass under the canvas. See lib/computer.js.

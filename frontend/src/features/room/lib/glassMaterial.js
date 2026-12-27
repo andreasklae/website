@@ -58,7 +58,7 @@ export function glassMaterial() {
         vec3 colour = shine;
         float alpha = shade;
 
-        // The tube's rounded corners.
+        // The picture has rounded corners, and the glass round it is dark.
         vec2 c = abs( vP ) - uHalf + uRadius;
         float out_ = length( max( c, 0.0 ) ) - uRadius;
         float inside = 1.0 - smoothstep( -px.x, px.x, out_ );

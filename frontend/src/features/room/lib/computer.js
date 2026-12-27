@@ -6,7 +6,7 @@
 // with the camera. The website is measured by the desktop's own pixels.
 
 import { DESKTOP } from '../../os/lib/screen.js'
-import { shrink, shrinkCss, taskRect } from '../../os/lib/shrink.js'
+import { shrink, taskRect } from '../../os/lib/shrink.js'
 import { browserFrame, browserPage, onGlass } from './screen.js'
 
 const computer = {
@@ -15,6 +15,9 @@ const computer = {
   away: 1,
 }
 export default computer
+
+/** How much of the website is to be seen in its window: it has faded before it is squeezed. */
+export const pageShown = () => Math.max(0, 1 - computer.away / 0.45)
 
 /**
  * Lays the desktop on the glass. `lay(rect, page)` gives the matrix for that much
@@ -37,14 +40,18 @@ export function layComputer(lay, aspect, website, moving) {
     computer.key = key
     frame.style.visibility = gone ? 'hidden' : 'inherit'
     if (to) {
+      // Given its size rather than scaled, so that its icon and name are never squeezed.
       Object.assign(frame.style, {
-        left: `${f.x}px`, top: `${f.y}px`, width: `${f.w}px`, height: `${f.h}px`, transform: shrinkCss(to),
+        left: `${f.x + to.x}px`, top: `${f.y + to.y}px`, width: `${f.w * to.sx}px`, height: `${f.h * to.sy}px`,
       })
+      frame.classList.toggle('is-small', away > 0.5)
     }
   }
   if (gone) return null
   const p = browserPage(aspect)
+  // The page fills what is inside the window's edges, which do not get smaller with it.
   return lay(onGlass({
-    x: f.x + to.x + (p.x - f.x) * to.sx, y: f.y + to.y + (p.y - f.y) * to.sy, w: p.w * to.sx, h: p.h * to.sy,
+    x: p.x + to.x, y: p.y + to.y,
+    w: Math.max(1, p.w - f.w * (1 - to.sx)), h: Math.max(1, p.h - f.h * (1 - to.sy)),
   }), website)
 }

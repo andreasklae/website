@@ -47,8 +47,8 @@ export function unpin() {
   stage.pinned = false
 }
 
-/** Lays the page where `css` says, or takes it out of sight when null. */
-export function place(css, moving) {
+/** Lays the page where `css` says, so much of it `shown`, or takes it out of sight when null. */
+export function place(css, moving, shown = 1) {
   const { el } = stage
   if (!stage.pinned || !el) return
   if (stage.css !== css) {
@@ -56,6 +56,7 @@ export function place(css, moving) {
     el.style.visibility = css ? 'visible' : 'hidden'
     if (css) el.style.transform = css
   }
+  if (el.style.opacity !== `${shown}`) el.style.opacity = shown
   // Promoted while it moves, so the browser does not redraw every letter at
   // every size on the way; let go at rest, so that it draws them sharply.
   const hint = moving ? 'transform' : 'auto'

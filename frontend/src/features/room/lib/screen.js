@@ -13,8 +13,11 @@
 import { MathUtils, Matrix4, Vector3 } from 'three'
 import { DESKTOP, TASKBAR } from '../../os/lib/screen.js'
 
-/** The glass, in scene units: about 30 cm across, four by three. */
-export const SCREEN = { w: 1.6, h: 1.2, radius: 0.07 }
+/** The picture on the glass, in scene units: about 30 cm across, four by three. */
+export const SCREEN = { w: 1.6, h: 1.2, radius: 0.06 }
+
+/** The dark glass round the picture: how much of it shows, and how much more there is behind the casing. */
+export const RIM = { seen: 0.012, behind: 0.02 }
 
 /** The browser window on the desktop, in the desktop's pixels: its frame, its title bar, and the desktop left round it. */
 const FRAME = 3

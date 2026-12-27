@@ -12,7 +12,7 @@ import { lampLevel } from '../lib/lampLevel'
 import { between, facingPose, pageMatrix, screenMatrix, toCss, windowRect } from '../../../room/lib/screen'
 import { SCREEN_BOX, roomStand } from '../../../room/lib/desk'
 import { wheelSteps } from '../../../room/lib/wheel'
-import computer, { layComputer } from '../../../room/lib/computer'
+import computer, { layComputer, pageShown } from '../../../room/lib/computer'
 import stage, { pageAspect, place as placePage } from '../../../room/lib/stage'
 import { PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
 import { THINGS } from '../../../room/lib/things'
@@ -24,7 +24,7 @@ const PULL_BACK = 1.7
 const GO_IN = 2.2
 /** Then the browser goes down into the bar: how long it is left standing first, and how long it takes. */
 const STAND = 0.35
-const PUT_AWAY = 0.55
+const PUT_AWAY = 0.3
 /** Slow to start, slow to stop. */
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
 /** Whoever has asked for less movement is simply there, instead of travelling. */
@@ -232,7 +232,7 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
       const a = pageMatrix(camera, glass, rect, size, page)
       return a && toCss(a)
     }
-    placePage(layComputer(lay, pageAspect(), stage, moving), moving)
+    placePage(layComputer(lay, pageAspect(), stage, moving), moving, pageShown())
   }
 
   /** The browser window, on its way down into the bar or up from it. True once it is there. */

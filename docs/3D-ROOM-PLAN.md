@@ -260,7 +260,7 @@ depth for any window, and a test projects them with the mouse in every corner. T
 the way in is now in parts.
 
 - In: the page pulls back until the monitor is seen round it (1.7 s), stands a moment, goes
-  down into the bar like any window (0.55 s), and then you step back into the room. Out: the
+  down into the bar like any window (0.3 s), and then you step back into the room. Out: the
   browser comes up while the lamp goes out, and you move into it.
 - The desktop is plain DOM under the canvas, with a matrix of its own (`lib/computer.js`,
   `components/Machine.jsx`). The page and its window's frame are placed by the same numbers in
@@ -269,6 +269,11 @@ the way in is now in parts.
   dragging windows and aiming in the games work, and the room is redrawn 0 times while a game
   runs at 60 frames a second. Programs run only while you are at the computer.
 - A program that has its own use for Esc says so with `preventDefault`; otherwise it steps away.
-- Turned off, the picture falls in and the computer's name wanders over a black screen, eight
-  steps a second, and not while you are at the shelf. Coming up to it wakes it.
+- Turned off, the picture falls in and the computer's name bounces about a black screen. That is
+  two CSS animations of transforms, so the room is not redrawn. It stands still while you are at the shelf. Coming up to it wakes it.
 - Not tested: Safari, Firefox, Windows.
+
+**Fourth review, 2026-12-27.** The picture was larger than the opening it is seen through and lost
+six pixels on every side. The opening is now made from the picture's own measure, with a dark rim
+of glass between (`RIM` in `lib/screen.js`). The browser is given a smaller size on its way to the
+bar rather than being scaled, and the page in it fades before it is squeezed.

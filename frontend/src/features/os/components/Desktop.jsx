@@ -32,8 +32,11 @@ function useShrinking(frame, win) {
     if (still() || !task) { setGone(win.minimized); return undefined }
     // Measured from the window's own numbers: until it is drawn again it has no size.
     const from = win.maximized ? { x: 0, y: 0, w: DESKTOP.w, h: task.offsetParent.offsetTop } : win
-    const steps = [{ transform: 'none' }, { transform: shrinkCss(shrink(from, taskRect(task), 1)) }]
-    const motion = el.animate(win.minimized ? steps : steps.reverse(), { duration: SHRINK_MS, easing: 'ease-in-out', fill: 'both' })
+    // Gone from sight before it is squeezed into its button.
+    const motion = el.animate(
+      { transform: ['none', shrinkCss(shrink(from, taskRect(task), 1))], opacity: [1, 1, 0, 0] },
+      { duration: SHRINK_MS, easing: 'ease-in-out', fill: 'both', direction: win.minimized ? 'normal' : 'reverse' }
+    )
     motion.onfinish = () => { setGone(win.minimized); motion.cancel() }
     return () => motion.cancel()
   }, [win.minimized]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,7 +70,7 @@ function Window({ win, active, awake, onOpen }) {
     : { left: win.x, top: win.y, width: win.w, height: win.h }
   return (
     <section
-      ref={frame} role="dialog" aria-label={title} className={`kos-window ${active ? 'is-active' : ''}`}
+      ref={frame} role="dialog" aria-label={title} className={`kos-window ${active ? 'is-active' : ''} ${win.maximized ? 'is-maximized' : ''}`}
       style={{ ...place, zIndex: win.z, display: gone ? 'none' : undefined, pointerEvents: win.minimized ? 'none' : undefined }}
       onPointerDownCapture={() => { if (!active) focus(win.id) }}
     >
@@ -122,21 +125,21 @@ function Taskbar({ windows, active, browser, onBrowser, onPower }) {
     <footer className="kos-bar">
       {browser && (
         <button ref={browser.task} type="button" aria-pressed={browser.open} className="kos-task" onClick={onBrowser}>
-          <Icon name={BROWSER} size={16} /><span>Browser</span>
+          <Icon name={BROWSER} size={20} /><span>Browser</span>
         </button>
       )}
       {windows.map((w) => {
         const p = programOf(w.id)
         return (
           <button key={w.id} type="button" data-task={w.id} aria-pressed={active === w.id} className="kos-task" onClick={() => toggle(w.id)}>
-            <Icon name={p.icon ?? p.id} type={p.type} size={16} /><span>{p.title}</span>
+            <Icon name={p.icon ?? p.id} type={p.type} size={20} /><span>{p.title}</span>
           </button>
         )
       })}
       <div className="kos-tray"><Clock /></div>
       {onPower && (
         <button type="button" className="kos-task kos-power" aria-label="Turn off the screen and step away" title="Turn off" onClick={onPower}>
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a00" strokeWidth="2" aria-hidden="true"><path d="M8 1v7M4.5 3.5a5.5 5.5 0 1 0 7 0" /></svg>
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="#a00" strokeWidth="2" aria-hidden="true"><path d="M8 1v7M4.5 3.5a5.5 5.5 0 1 0 7 0" /></svg>
         </button>
       )}
     </footer>
