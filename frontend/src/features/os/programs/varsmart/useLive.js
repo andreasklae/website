@@ -18,8 +18,7 @@ export function useLive(places, now, active) {
     places.forEach(askForecast)
     askWarnings()
     // `wanted` stands for the places, which are new objects each time.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, now, active])
+    }, [wanted, now, active])
 }
 
 /** Invented warnings only ever go with invented weather. */

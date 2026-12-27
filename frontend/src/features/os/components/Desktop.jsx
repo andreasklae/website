@@ -39,7 +39,7 @@ function useShrinking(frame, win) {
     )
     motion.onfinish = () => { setGone(win.minimized); motion.cancel() }
     return () => motion.cancel()
-  }, [win.minimized]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [win.minimized])
   return gone && win.minimized
 }
 

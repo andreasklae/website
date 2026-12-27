@@ -78,7 +78,6 @@ export default function Scene({ shelf, album, language, host }) {
   const shelfWidth = booksRight - booksLeft + SLIDE_ROOM
   const activeId = useAlbumStore((s) => s.activeId)
   const hoveredId = useAlbumStore((s) => s.hoveredAlbum)
-  const slot = layout.find((a) => a.id === activeId)
 
   const desk = useMemo(() => deskLayout(booksRight), [booksRight])
   const shots = useMemo(() => ({

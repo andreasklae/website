@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { eachDot } from '../../src/features/os/programs/drive/font.js'
 import { layRoute, PLACES, ROAD, SHARPEST, STEP } from '../../src/features/os/programs/drive/route.js'
-import { CAR, distance, FASTEST, MOOSE, moving, nightAt, NO_KEYS, pass, startGame, step, TICK, VEHICLE, wayPast } from '../../src/features/os/programs/drive/rules.js'
+import { CAR, FASTEST, MOOSE, moving, nightAt, NO_KEYS, pass, startGame, step, TICK, VEHICLE, wayPast } from '../../src/features/os/programs/drive/rules.js'
 
 const LEGS = 14
 const long = () => { const r = layRoute(); while (r.gates.length <= LEGS + 1) r.reach(r.segs.length); return r }

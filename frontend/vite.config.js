@@ -24,10 +24,8 @@ function generateHighlightsManifest() {
     const manifest = files.map((name) => `portfolio/photography/highlights/${name}`)
     const outPath = path.join(outDir, 'photography-highlights.json')
     fs.writeFileSync(outPath, JSON.stringify(manifest, null, 2))
-    // eslint-disable-next-line no-console
     console.log(`[highlights] Manifest updated with ${manifest.length} items`)
   } catch (err) {
-    // eslint-disable-next-line no-console
     console.warn('[highlights] Could not generate manifest:', err?.message || err)
   }
 }
@@ -85,7 +83,7 @@ function AlbumsPlugin() {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(({ command }) => ({
+export default defineConfig(() => ({
   plugins: [react(), HighlightsManifestPlugin(), HighlightsManifestBuildPlugin(), AlbumsPlugin()],
   // Serve from root both locally and in production (custom domain)
   // If you later host under a subpath, override via VITE_BASE_URL env.

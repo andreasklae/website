@@ -221,8 +221,8 @@ for visitors on phones.
 - The shelf could not be clicked, and after putting something back nothing near it could.
   One cause: the shade behind a held thing (`Hand.jsx`) is invisible the rest of the time,
   but three.js still tests invisible meshes for clicks. It now only takes them while
-  something is held. The tests in `scripts/room` do not cover clicks; they were tried in
-  the browser with the mouse.
+  something is held. The tests in `scripts/room` do not cover clicks;
+  `scripts/browser` does since 2026-12-27.
 - The cards go round: `leaf` counts on past the last card, and `behind()` in
   `lib/cardIndex.js` gives each its place. A card changes from the front pile to the back
   one while it is hidden among the blank ones.

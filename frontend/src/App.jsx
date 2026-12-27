@@ -1,6 +1,5 @@
 import React from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
-import { useLanguage } from './contexts/LanguageContext'
 import LandingPage from './pages/LandingPage'
 import SoftwarePage from './features/software/SoftwarePage'
 import PhotographyPage from './pages/PhotographyPage'
@@ -15,7 +14,8 @@ import RoomHost from './features/room/RoomHost'
 const OsPage = import.meta.env.DEV ? React.lazy(() => import('./features/os/OsPage')) : null
 
 function MainContent({ location }) {
-  const currentLocation = location || useLocation()
+  const here = useLocation()
+  const currentLocation = location || here
 
   return (
     <Routes location={currentLocation}>

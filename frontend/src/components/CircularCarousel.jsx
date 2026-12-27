@@ -8,7 +8,6 @@ import Carousel from './Carousel'
 const CircularCarousel = ({ images, title, projectId, className = '' }) => {
   const { getText } = useLanguage()
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [isTransitioning, setIsTransitioning] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [centerIndex, setCenterIndex] = useState(0)
   const scrollContainerRef = useRef(null)

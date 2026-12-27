@@ -3,13 +3,11 @@ import { useEffect, useRef, useState } from 'react'
 import { LANGUAGES, useLanguage } from '../contexts/LanguageContext'
 import LanguageToggle from './LanguageToggle'
 import RoomSwitch from '../features/room/RoomSwitch'
-import { getAssetPath } from '../utils/paths'
 import { Fade as Hamburger } from 'hamburger-react'
 
 const Navbar = () => {
   const { getText } = useLanguage()
   const location = useLocation()
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [fabOpen, setFabOpen] = useState(false)
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [overrideExpanded, setOverrideExpanded] = useState(false)
@@ -41,7 +39,6 @@ const Navbar = () => {
   const isDarkMode = location.pathname.startsWith('/software')
   const isPhotographyPage = location.pathname.startsWith('/photography')
   const isSoftwarePage = location.pathname.startsWith('/software')
-  const isHomePage = location.pathname === '/'
 
   // Scroll direction handling for collapse/expand
   useEffect(() => {

@@ -11,7 +11,6 @@ import { Box3, Group, Object3D, Vector3 } from 'three'
 // Imported, not restated: a test that mirrors the maths passes happily when an
 // edit fails to land in the component. The leaves' own turn, and the boards and
 // spine around them, are in bookShape.test.mjs.
-import { blockCentre } from '../../src/features/photography/album3d/lib/blockLayout.js'
 import { depthFor, pageDepthFor, LEAF_FRACTION as LEAF_F } from '../../src/features/photography/album3d/lib/albumDepth.js'
 
 const PAGE_WIDTH = 1.28

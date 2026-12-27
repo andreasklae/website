@@ -4,6 +4,7 @@
 
 Configured via GitHub Actions to build and deploy on push to `main`/`master`.
 - Node 22, no npm cache
+- First runs `checks.yml` (lint, tests, a build); if that fails, nothing is published
 - Builds the Vite app from `frontend/`
 - Publishes `frontend/dist` to GitHub Pages
 
@@ -16,7 +17,8 @@ and 10 minutes for a deployment. Measured 2026-12-27, `frontend/public` was 1.3 
 is 1.57 GB with the photo albums: 930 MB of full-size photographs, 378 MB of project files and
 250 MB of album images. It has been let through so far, which may change without notice. The way
 out is to stop publishing the full-size photographs; the flat gallery still uses them. To measure
-again: `du -sh frontend/public`.
+again: `du -sh frontend/public`. Git LFS does not help: it makes the repository smaller, but the
+deployment fetches the files and publishes them all the same.
 
 ## Base Path
 - Development: `/` (localhost)

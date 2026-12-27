@@ -11,7 +11,7 @@ import { shrink } from '../../src/features/os/lib/shrink.js'
 import { DESK, deskLayout, roomShot, roomStand } from '../../src/features/room/lib/desk.js'
 
 const FOV = 30
-const { screen, left, right } = deskLayout(1)
+const { screen } = deskLayout(1)
 const glass = screenMatrix(screen)
 
 const at = (pose, size) => {

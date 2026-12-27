@@ -55,21 +55,24 @@ Application commands proxy into the `frontend` workspace:
 | `npm run dev` | Alias for `npm start` |
 | `npm run build` | Create a production build in `frontend/dist` |
 | `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run ESLint (fails for now: the repo has no ESLint config) |
+| `npm run lint` | Run ESLint with the repo rules |
+| `npm test` | Run the tests that need only Node |
+| `npm run test:browser` | Open everything in a real browser and click through it |
 | `npm run install-deps` | Install frontend dependencies |
 | `npm run deploy` | Build and publish via the frontend deploy script |
 | `npm run cv` | Rebuild `content/cv.json` and both CV PDFs from the CV Markdown |
 
 ### Tests
 
-They need nothing but Node, and take a few seconds:
+- `npm test` takes a few seconds and covers shapes, layout and rules.
+- `npm run test:browser` takes a minute or two. It opens every page and every program on the
+  computer, and walks through the room with the mouse. It is there for what the others cannot
+  see: something that stays black, or cannot be clicked. `HEADED=1` shows the browser. It needs
+  `npx playwright install chromium` once. A new program is covered by itself.
 
-```bash
-node --test frontend/scripts/{albums,room,os}/*.test.mjs
-```
-
-They cover shapes, layout and rules, not clicks or what is drawn. After a change to the room or
-its programs, open it in a browser too. CI does not run them yet.
+CI (`.github/workflows/checks.yml`) runs all of it on every pull request, and lint, `npm test` and
+a build before every deployment. The browser test is left out there, so that an urgent fix does not
+have to wait for a machine without a graphics card.
 
 ### Updating the CV
 

@@ -10,6 +10,9 @@
     "build": "cd frontend && npm run build",
     "preview": "cd frontend && npm run preview",
     "lint": "cd frontend && npm run lint",
+    "test": "cd frontend && npm test",
+    "test:browser": "cd frontend && npm run test:browser",
+    "build:check": "cd frontend && npm run build:check",
     "install-deps": "cd frontend && npm install",
     "deploy": "cd frontend && npm run build && npm run deploy",
     "predeploy": "cd frontend && npm run build"

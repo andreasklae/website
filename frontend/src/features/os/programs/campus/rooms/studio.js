@@ -39,7 +39,7 @@ export function studio(p, n) {
     const [x, y] = [14 + Math.floor(noise(i, 5) * 384), 42 + Math.floor(noise(i, 9) * 38)]
     p.rect(x, y, 8, 8, NOTES[i % 5]); p.rect(x, y + 7, 8, 1, '#c98d55'); p.rect(x + 1, y + 2, 5, 1, '#8a6a50'); p.rect(x + 1, y + 4, 4, 1, '#8a6a50')
   }
-  p.floor(210, (u, d, x, y) => {
+  p.floor(210, (u, d) => {
     const plank = Math.floor(u / 17)
     if (Math.abs(u / 17 - plank) < 0.06) return '#b98554'
     return ['#e3b57c', '#dcab70', '#e9bf8a'][Math.floor(noise(plank, Math.floor(d / 24 + plank * 0.4)) * 3)]
