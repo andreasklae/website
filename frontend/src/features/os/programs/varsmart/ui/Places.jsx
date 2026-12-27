@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { img } from '../assets'
 import { clockTime, degrees, skyName } from '../format'
-import { placeById, searchPlaces } from '../places'
+import { PLACES, placeById, searchPlaces } from '../places'
 import { forecast } from '../weather'
 import Icon from './Icon'
 
@@ -12,7 +12,7 @@ function Search({ favourites, onFavourite, onChoose, onClose }) {
   useEffect(() => { input.current.focus({ preventScroll: true }) }, [])
   const results = searchPlaces(query)
   return (
-    <div className="vs-overlay" role="dialog" aria-label="Search for a place" onKeyDown={(e) => { if (e.key === 'Escape') onClose() }} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
+    <div className="vs-overlay" role="dialog" aria-label="Search for a place" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }} onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div className="vs-search">
         <form onSubmit={(e) => { e.preventDefault(); if (results[0]) onChoose(results[0].id) }}>
           <Icon name="search" />
@@ -32,7 +32,7 @@ function Search({ favourites, onFavourite, onChoose, onClose }) {
               </li>
             )
           })}
-          {!results.length && <li className="vs-none">No results. The demo knows 15 places.</li>}
+          {!results.length && <li className="vs-none">No results. The demo knows {PLACES.length} places.</li>}
         </ul>
       </div>
     </div>

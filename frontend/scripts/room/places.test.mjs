@@ -6,7 +6,7 @@ import { fitDistance } from '../../src/features/photography/album3d/lib/shelfVie
 import { deskLamp } from '../../src/features/room/lib/bankersLamp.js'
 import { DESK, SCREEN_BOX, deskLayout, deskShot } from '../../src/features/room/lib/desk.js'
 import { SCREEN, screenMatrix, windowRect } from '../../src/features/room/lib/screen.js'
-import { BROWSER, PHASES, PLACES, useRoom } from '../../src/features/room/lib/store.js'
+import { PHASES, PLACES, useRoom } from '../../src/features/room/lib/store.js'
 import { wheelSteps } from '../../src/features/room/lib/wheel.js'
 
 const room = () => useRoom.getState()
@@ -38,10 +38,25 @@ test('what was pointed at is forgotten on moving, and pointing twice says nothin
   stop()
   room().go(PLACES.DESK)
   assert.equal(room().over, null)
-  room().point(BROWSER)
+  room().point(PLACES.SCREEN)
   room().leave()
   assert.equal(room().over, null)
   assert.equal(room().phase, PHASES.LEAVING)
+})
+
+test('stepping back leaves the computer on, its power button turns it off, and coming up to it wakes it', () => {
+  arrive()
+  room().sleep()
+  assert.equal(room().asleep, false, 'out of reach')
+  room().go(PLACES.DESK)
+  room().go(PLACES.SCREEN)
+  room().back()
+  assert.deepEqual([room().place, room().asleep], [PLACES.DESK, false])
+  room().go(PLACES.SCREEN)
+  room().sleep()
+  assert.deepEqual([room().place, room().asleep], [PLACES.DESK, true])
+  room().go(PLACES.SCREEN)
+  assert.equal(room().asleep, false)
 })
 
 test('one flick of the wheel is one step, however long it coasts', () => {

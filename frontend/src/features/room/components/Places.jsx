@@ -1,10 +1,9 @@
 import { MODES, useAlbumStore } from '../../photography/album3d/lib/store'
-import { BROWSER, PHASES, PLACES, useRoom } from '../lib/store'
+import { PHASES, PLACES, useRoom } from '../lib/store'
 import { THINGS } from '../lib/things'
 
 const SHELF = { en: 'Go to the shelf', no: 'Gå til hylla' }
 const DESK = { en: 'Go to the desk', no: 'Gå til skrivebordet' }
-const OUT = { en: 'Back to the website', no: 'Tilbake til nettsiden' }
 const STEP = { en: 'Step back', no: 'Gå et steg tilbake' }
 
 /**
@@ -18,7 +17,7 @@ export default function Places({ getText, shelf }) {
   const held = useRoom((s) => s.held)
   const albumOut = useAlbumStore((s) => s.mode !== MODES.SHELF)
   if (phase !== PHASES.ROOM || held || albumOut) return null
-  const { go, hold, leave, back } = useRoom.getState()
+  const { go, hold, back } = useRoom.getState()
 
   const things = Object.entries(THINGS).filter(([, t]) => t.place === place)
     .map(([id, t]) => [id, t.name, () => hold(id)])
@@ -32,7 +31,8 @@ export default function Places({ getText, shelf }) {
       [PLACES.SCREEN, { en: 'Go up to the computer', no: 'Gå bort til datamaskinen' }, () => go(PLACES.SCREEN)],
       ...things, [PLACES.SHELF, SHELF, () => go(PLACES.SHELF)], ['back', STEP, back],
     ],
-    [PLACES.SCREEN]: [[BROWSER, OUT, leave], ['back', STEP, back]],
+    // The computer's own buttons are the rest.
+    [PLACES.SCREEN]: [['back', STEP, back]],
   }[place]
 
   const point = (id) => () => {

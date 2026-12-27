@@ -36,7 +36,8 @@ export default function Controls({ getText }) {
       else if (e.key === 'Escape') {
         if (reading) closeBook()
         else if (mode === MODES.COVER) close()
-        else useRoom.getState().back()
+        // A program on the computer may have a use for it first, and says so.
+        else setTimeout(() => { if (!e.defaultPrevented) useRoom.getState().back() })
       }
     }
     window.addEventListener('keydown', onKey)

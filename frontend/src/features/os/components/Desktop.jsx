@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BROWSER, DESKTOP_ICONS, programOf } from '../lib/programs'
 import { activeOf, useWindows } from '../lib/windows'
 import { DESKTOP } from '../lib/screen'
+import { SHRINK_MS, shrink, shrinkCss, taskRect } from '../lib/shrink'
 import Icon from './Icon'
 import Icons from './Icons'
 import ProjectWindow from './ProjectWindow'
@@ -16,10 +17,34 @@ function Folder({ programs, onOpen }) {
   )
 }
 
-function Window({ win, active, onOpen }) {
+const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** Draws a window down to its button in the bar when it is put away, and up again. Says when it is out of sight. */
+function useShrinking(frame, win) {
+  const [gone, setGone] = useState(win.minimized)
+  const before = useRef(win.minimized)
+  useLayoutEffect(() => {
+    if (before.current === win.minimized) return undefined
+    before.current = win.minimized
+    setGone(false)
+    const el = frame.current
+    const task = el.closest('.kos').querySelector(`[data-task="${win.id}"]`)
+    if (still() || !task) { setGone(win.minimized); return undefined }
+    // Measured from the window's own numbers: until it is drawn again it has no size.
+    const from = win.maximized ? { x: 0, y: 0, w: DESKTOP.w, h: task.offsetParent.offsetTop } : win
+    const steps = [{ transform: 'none' }, { transform: shrinkCss(shrink(from, taskRect(task), 1)) }]
+    const motion = el.animate(win.minimized ? steps : steps.reverse(), { duration: SHRINK_MS, easing: 'ease-in-out', fill: 'both' })
+    motion.onfinish = () => { setGone(win.minimized); motion.cancel() }
+    return () => motion.cancel()
+  }, [win.minimized]) // eslint-disable-line react-hooks/exhaustive-deps
+  return gone && win.minimized
+}
+
+function Window({ win, active, awake, onOpen }) {
   const { focus, close, minimize, maximize, move } = useWindows.getState()
   const drag = useRef(null)
   const frame = useRef(null)
+  const gone = useShrinking(frame, win)
   const program = programOf(win.id)
   const { title } = program
   const Run = program.run
@@ -43,7 +68,7 @@ function Window({ win, active, onOpen }) {
   return (
     <section
       ref={frame} role="dialog" aria-label={title} className={`kos-window ${active ? 'is-active' : ''}`}
-      style={{ ...place, zIndex: win.z, display: win.minimized ? 'none' : undefined }}
+      style={{ ...place, zIndex: win.z, display: gone ? 'none' : undefined, pointerEvents: win.minimized ? 'none' : undefined }}
       onPointerDownCapture={() => { if (!active) focus(win.id) }}
     >
       <header
@@ -60,7 +85,7 @@ function Window({ win, active, onOpen }) {
         <Suspense fallback={<div className="kos-wait" />}>
           {program.folder && <Folder programs={program.folder} onOpen={onOpen} />}
           {program.project && <ProjectWindow project={program.project} onOpen={onOpen} />}
-          {Run && <Run active={active} />}
+          {Run && <Run active={active && awake} />}
         </Suspense>
       </div>
     </section>
@@ -76,25 +101,54 @@ function Clock() {
   return <time>{now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
 }
 
-function Taskbar({ windows, active }) {
+/** The window the website is in. It is only its frame: the page itself is laid on it by the room. */
+function BrowserFrame({ title, frame }) {
+  return (
+    <section ref={frame} aria-hidden="true" className="kos-window kos-browser is-active">
+      <header className="kos-title">
+        <Icon name={BROWSER} size={16} /><span>{title}</span>
+        <button type="button" tabIndex={-1}><i className="kos-min" /></button>
+        <button type="button" tabIndex={-1}><i className="kos-max" /></button>
+        <button type="button" tabIndex={-1}><i className="kos-close">✕</i></button>
+      </header>
+      <div className="kos-body" />
+    </section>
+  )
+}
+
+function Taskbar({ windows, active, browser, onBrowser, onPower }) {
   const { toggle } = useWindows.getState()
   return (
     <footer className="kos-bar">
+      {browser && (
+        <button ref={browser.task} type="button" aria-pressed={browser.open} className="kos-task" onClick={onBrowser}>
+          <Icon name={BROWSER} size={16} /><span>Browser</span>
+        </button>
+      )}
       {windows.map((w) => {
         const p = programOf(w.id)
         return (
-          <button key={w.id} type="button" aria-pressed={active === w.id} className="kos-task" onClick={() => toggle(w.id)}>
+          <button key={w.id} type="button" data-task={w.id} aria-pressed={active === w.id} className="kos-task" onClick={() => toggle(w.id)}>
             <Icon name={p.icon ?? p.id} type={p.type} size={16} /><span>{p.title}</span>
           </button>
         )
       })}
       <div className="kos-tray"><Clock /></div>
+      {onPower && (
+        <button type="button" className="kos-task kos-power" aria-label="Turn off the screen and step away" title="Turn off" onClick={onPower}>
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a00" strokeWidth="2" aria-hidden="true"><path d="M8 1v7M4.5 3.5a5.5 5.5 0 1 0 7 0" /></svg>
+        </button>
+      )}
     </footer>
   )
 }
 
-/** The whole computer, at its own size. Whoever shows it scales it, and says what the browser does. */
-export default function Desktop({ onBrowser }) {
+/**
+ * The whole computer, at its own size. Whoever shows it scales it, and says what the
+ * browser does. In the room it is given `browser`, the window the website is in:
+ * { title, open, frame, task }, its title being the address and the last two refs. Nothing runs unless it is `awake`.
+ */
+export default function Desktop({ onBrowser, onPower, browser, awake = true }) {
   const windows = useWindows((s) => s.windows)
   const active = activeOf(windows)
   const open = (p) => (p.id === BROWSER ? onBrowser() : useWindows.getState().open(p.id, p.size))
@@ -103,9 +157,10 @@ export default function Desktop({ onBrowser }) {
       <div className="kos-desktop">
         <p className="kos-brand">Klæb<b>OS</b> <i>01</i></p>
         <Icons programs={DESKTOP_ICONS} onOpen={open} />
-        {windows.map((w) => <Window key={w.id} win={w} active={active === w.id} onOpen={open} />)}
+        {windows.map((w) => <Window key={w.id} win={w} active={active === w.id} awake={awake} onOpen={open} />)}
+        {browser && <BrowserFrame title={browser.title} frame={browser.frame} />}
       </div>
-      <Taskbar windows={windows} active={active} />
+      <Taskbar windows={windows} active={active} browser={browser} onBrowser={onBrowser} onPower={onPower} />
     </div>
   )
 }

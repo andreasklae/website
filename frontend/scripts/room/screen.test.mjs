@@ -3,9 +3,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { PerspectiveCamera, Vector3 } from 'three'
 import {
-  SCREEN, between, facingPose, pageMatrix, screenMatrix, windowRect,
+  SCREEN, between, browserFrame, browserPage, facingPose, onGlass, pageMatrix, screenMatrix, windowRect,
 } from '../../src/features/room/lib/screen.js'
 import { BOARD, CASE_BACK_Z, CASE_FRONT_Z, CASE_TOP_Y, ROOM_DEPTH } from '../../src/features/photography/album3d/lib/room.js'
+import { DESKTOP, TASKBAR } from '../../src/features/os/lib/screen.js'
+import { shrink } from '../../src/features/os/lib/shrink.js'
 import { DESK, deskLayout, roomShot, roomStand } from '../../src/features/room/lib/desk.js'
 
 const FOV = 30
@@ -39,8 +41,8 @@ for (const [width, height] of [[1440, 860], [2560, 1080], [1100, 1300], [1920, 1
   test(`the window keeps the viewport's shape and stays on the glass at ${width}x${height}`, () => {
     const r = windowRect(width / height)
     assert.ok(Math.abs(r.w / r.h - width / height) < 1e-9)
-    assert.ok(r.w <= SCREEN.w && r.h + r.bar <= SCREEN.h)
-    assert.ok(r.y + r.h / 2 + r.bar < SCREEN.h / 2 && r.y - r.h / 2 > -SCREEN.h / 2)
+    const f = browserFrame(width / height)
+    assert.ok(f.x > 0 && f.y > 0 && f.x + f.w < DESKTOP.w && f.y + f.h < DESKTOP.h - TASKBAR, 'clear of the bar')
   })
 }
 
@@ -55,6 +57,21 @@ test('from anywhere, page corners land on the corners of the window', () => {
     const [x, y] = land(a, u * 1440, v * 860)
     assert.ok(Math.hypot(((p.x + 1) / 2) * 1440 - x, ((1 - p.y) / 2) * 860 - y) < 0.01)
   }
+})
+
+test('the desktop covers the glass exactly', () => {
+  const r = onGlass({ x: 0, y: 0, ...DESKTOP })
+  assert.ok(Math.abs(r.w - SCREEN.w) + Math.abs(r.h - SCREEN.h) + Math.abs(r.x) + Math.abs(r.y) < 1e-9)
+})
+
+test('put away, the browser is exactly its button in the bar, and the page has stayed in its window', () => {
+  const [f, p] = [browserFrame(1.67), browserPage(1.67)]
+  const task = { x: 4, y: 738, w: 150, h: 26 }
+  const { x, y, sx, sy } = shrink(f, task, 1)
+  assert.deepEqual([f.x + x, f.y + y, f.w * sx, f.h * sy].map((v) => +v.toFixed(6)), [4, 738, 150, 26])
+  assert.ok(p.x > f.x && p.y > f.y && p.x + p.w < f.x + f.w && p.y + p.h < f.y + f.h)
+  const up = shrink(f, task, 0)
+  assert.ok(up.x === 0 && up.y === 0 && up.sx === 1 && up.sy === 1)
 })
 
 test('nothing to show when the screen is behind you', () => {

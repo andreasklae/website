@@ -11,14 +11,15 @@ import { MODES, useAlbumStore } from '../photography/album3d/lib/store'
 import { lampLevel } from '../photography/album3d/lib/lampLevel'
 import { motion } from '../photography/album3d/lib/motion'
 import HeldControls from './components/HeldControls'
+import Machine from './components/Machine'
 import Message from './components/Message'
 import Places from './components/Places'
 import { resize } from './lib/stage'
 import { PHASES, PLACES, useRoom } from './lib/store'
 
 /**
- * The room, over the whole window. It lies on top of the website, which shows
- * through the computer's screen: see lib/screen.js.
+ * The room, over the whole window. It lies on top of the computer's desktop and the
+ * website, which show through the computer's screen: see lib/screen.js.
  */
 export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
   const { pathname } = useLocation()
@@ -73,15 +74,19 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
   }, [])
 
   return (
+    <>
+    <Machine pathname={pathname} />
     <div
       ref={host}
       className="fixed inset-0 z-[3000] touch-none"
       // Shown by the camera, in the frame where it first matches the page.
-      style={{ opacity: 0, pointerEvents: inRoom ? 'auto' : 'none', visibility: phase === PHASES.FLAT ? 'hidden' : 'visible' }}
+      style={{ opacity: 0, pointerEvents: inRoom && place !== PLACES.SCREEN ? 'auto' : 'none', visibility: phase === PHASES.FLAT ? 'hidden' : 'visible' }}
     >
       <Canvas
         // Drawn when something moves, and not otherwise: see lib/motion.js.
         frameloop="demand"
+        // Not its own say: up at the computer, the mouse is the computer's.
+        style={{ pointerEvents: 'inherit' }}
         dpr={[1, 1.5]}
         shadows={{ type: BasicShadowMap, autoUpdate: false }}
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: true, stencil: false }}
@@ -120,7 +125,7 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
           scene.background = new Color('#0b0a09')
         }}
       >
-        <Scene shelf={shelf} album={album} language={language} pathname={pathname} host={host} />
+        <Scene shelf={shelf} album={album} language={language} host={host} />
       </Canvas>
 
       {/* The edges of the room fall away. Laid over the canvas rather than
@@ -145,5 +150,6 @@ export default function RoomCanvas({ language = 'en', getText = (t) => t.en }) {
         </div>
       )}
     </div>
+    </>
   )
 }

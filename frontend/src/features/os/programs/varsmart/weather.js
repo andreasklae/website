@@ -51,11 +51,13 @@ function storminess(place, hour) {
 function hourAt(place, hour) {
   const ms = hour * HOUR_MS
   const day = hour / 24
+  // Neighbours share their weather, and differ by what the land does to it.
+  const key = place.near ?? place.id
   const low = storminess(place, hour)
   const winter = 0.5 + 0.5 * Math.cos((2 * Math.PI * ((day % 365.2425) - 15)) / 365.2425)
 
-  const air = noise(`${place.id}:air`, hour, 60) - 0.5
-  const front = noise(`${place.id}:cloud`, hour, 30) * 0.65 + noise(`${place.id}:patch`, hour, 7) * 0.35
+  const air = noise(`${key}:air`, hour, 60) - 0.5
+  const front = noise(`${key}:cloud`, hour, 30) * 0.65 + noise(`${key}:patch`, hour, 7) * 0.35
   const cloud = clamp((front - 0.5) * 2.4 + 0.45 + place.coast * 0.12 + low * 0.55, 0, 1)
 
   const clock = (((hour + norwayOffset(ms)) % 24) + 24) % 24
@@ -66,16 +68,16 @@ function hourAt(place, hour) {
   const temp = round1(seasonal(place, day) + air * (5 + 7 * (1 - place.coast))
     + swing * Math.cos((2 * Math.PI * (clock - 15)) / 24) + blanket)
 
-  const gustiness = noise(`${place.id}:wind`, hour, 18) * 0.7 + noise(`${place.id}:gust`, hour, 4) * 0.3
+  const gustiness = noise(`${key}:wind`, hour, 18) * 0.7 + noise(`${key}:gust`, hour, 4) * 0.3
   const wind = round1(Math.max(0.1, gustiness ** 2 * (6 + place.coast * 9) * (0.8 + winter * 0.45) + low ** 2 * (10 + place.coast * 9) - 0.4))
-  const direction = Math.round(noise(`${place.id}:dir`, hour, 40) * 720 + 90) % 360
+  const direction = Math.round(noise(`${key}:dir`, hour, 40) * 720 + 90) % 360
 
   const wetness = 1.3 + place.coast * 2.4
-  const soak = Math.max(0, cloud - 0.68) * noise(`${place.id}:wet`, hour, 9) * wetness * (1 + low * 2.2)
+  const soak = Math.max(0, cloud - 0.68) * noise(`${key}:wet`, hour, 9) * wetness * (1 + low * 2.2)
   const rain = soak < 0.1 ? 0 : round1(soak)
   const kind = temp <= 0.3 ? 'snow' : temp <= 1.8 ? 'sleet' : 'rain'
-  const thunder = kind === 'rain' && rain > 1.5 && temp > 13 && hash(`${place.id}:bolt:${Math.floor(hour / 6)}`) > 0.6
-  const fog = !rain && wind < 2.5 && cloud > 0.4 && noise(`${place.id}:fog`, hour, 11) > 0.74
+  const thunder = kind === 'rain' && rain > 1.5 && temp > 13 && hash(`${key}:bolt:${Math.floor(hour / 6)}`) > 0.6
+  const fog = !rain && wind < 2.5 && cloud > 0.4 && noise(`${key}:fog`, hour, 11) > 0.74
 
   const up = elevation(place, ms + HOUR_MS / 2)
   const sky = up > -0.83 ? 'day' : up > -9 && sunTimes(place, Math.floor(day)).kind === 'polar' ? 'polartwilight' : 'night'

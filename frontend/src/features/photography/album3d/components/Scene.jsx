@@ -67,7 +67,7 @@ function RoomFill() {
   )
 }
 
-export default function Scene({ shelf, album, language, pathname, host }) {
+export default function Scene({ shelf, album, language, host }) {
   const layout = useShelfLayout(shelf)
   const booksLeft = layout.length ? layout[0].x - layout[0].thickness / 2 : -0.5
   const booksRight = layout.length
@@ -128,7 +128,7 @@ export default function Scene({ shelf, album, language, pathname, host }) {
         <Thesis place={desk.thesis} />
         <Cards place={desk.cards} language={language} />
         <Hand />
-        <Computer layout={desk} pathname={pathname} />
+        <Computer layout={desk} />
         <DeskLamp foot={desk.lamp} />
         <Zone place={PLACES.SHELF} box={zones.shelf} />
         <Zone place={PLACES.DESK} box={zones.desk} />

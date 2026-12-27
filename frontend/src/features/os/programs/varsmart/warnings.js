@@ -44,7 +44,7 @@ export function warningsFor(place, ms) {
 }
 
 /** The whole country, worst first. */
-export const allWarnings = (ms) => PLACES.flatMap((p) => warningsFor(p, ms)).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level))
+export const allWarnings = (ms) => PLACES.filter((p) => !p.abroad).flatMap((p) => warningsFor(p, ms)).sort((a, b) => LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level))
 
 export const warningsNear = (place, all) => all
   .map((w) => ({ ...w, km: distanceKm(place, w.place) }))

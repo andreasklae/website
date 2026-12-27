@@ -23,10 +23,10 @@ bookshelf. Clicking that browser goes back into it.
 | Top bar in the room | None |
 | Moving about | Point, click, step back. See §3 |
 | Lamps | One at a time, lit by where you are. Cords cannot be pulled |
-| Way out | The browser on the computer, close up. A brief message says so. No button |
+| Way out | The browser on the computer. A brief message says so |
 | From the middle of the room | Two things to click, the shelf and the desk, and pointing at either makes its lamp glow |
 | Browser window | Same proportions as the visitor's viewport, so the change is one smooth move |
-| Computer | A beige monitor on a swivel foot, after his photo, with a separate full keyboard and a screen effect. What it shows beyond the browser is decided later |
+| Computer | A beige monitor on a swivel foot, after his photo, with a separate full keyboard and a screen effect. It runs [KlæbOS 01](KLABOS-PLAN.md) |
 | Desk lamp | Green glass banker's lamp in polished brass, after the photo. On the right of the desk, its light spread wide rather than bright |
 | Wood | Desk and bookcase share one better, slightly worn wood |
 | On the desk | Résumé folder, Rolodex, thesis |
@@ -51,8 +51,9 @@ flat website <-> room -> shelf -> album (as today)
   the desk makes its lamp glow faintly.
 - **Shelf, desk:** arriving lights that lamp. Leaving puts it out.
 - **Screen:** clicking the screen or the keyboard moves in until the screen fills
-  the window with the computer's casing visible round it. Clicking the browser goes
-  back to the flat website.
+  the window with the computer's casing visible round it, and the computer is yours to
+  use. Its browser goes back to the flat website. Esc or a click on the casing steps away
+  and leaves it on; its power button steps away and turns the screen off.
 - **Back one step:** scroll out, click empty room, or Esc. An open album is put away
   before the shelf is left.
 - **Going back to flat:** the lamps go out first, then you move into the screen.
@@ -66,7 +67,8 @@ Chosen:
 
 ## 4. How the parts are made
 
-**The browser on the screen** is the live page itself, moved, not an iframe. See §8.
+**The browser on the screen** is the live page itself, moved, not an iframe. The desktop
+under it is laid on the glass the same way. See §8.
 
 **The computer.** Its screen has a fixed, squarer shape; the browser is a window on a
 plain desktop, so any viewport shape fits, and the later operating system has a place.
@@ -253,3 +255,20 @@ the camera had a furthest distance, and the framing took no account of the desk 
 nearer than the bookcase. `roomStand` in `lib/desk.js` now solves both ends at their own
 depth for any window, and a test projects them with the mouse in every corner. The room is
 60 deep so that there is somewhere to stand.
+
+**KlæbOS on the computer, 2026-12-27.** Andreas approved the speed of the move the day before;
+the way in is now in parts.
+
+- In: the page pulls back until the monitor is seen round it (1.7 s), stands a moment, goes
+  down into the bar like any window (0.55 s), and then you step back into the room. Out: the
+  browser comes up while the lamp goes out, and you move into it.
+- The desktop is plain DOM under the canvas, with a matrix of its own (`lib/computer.js`,
+  `components/Machine.jsx`). The page and its window's frame are placed by the same numbers in
+  the same frame, so they stay together on the way down.
+- Close up, the canvas lets the mouse through to the desktop, and the view stands still:
+  dragging windows and aiming in the games work, and the room is redrawn 0 times while a game
+  runs at 60 frames a second. Programs run only while you are at the computer.
+- A program that has its own use for Esc says so with `preventDefault`; otherwise it steps away.
+- Turned off, the picture falls in and the computer's name wanders over a black screen, eight
+  steps a second, and not while you are at the shelf. Coming up to it wakes it.
+- Not tested: Safari, Firefox, Windows.

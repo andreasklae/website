@@ -2,33 +2,50 @@
 //
 // The page on the screen is the real page: the same element the visitor was
 // reading, moved with a CSS matrix so that it lies exactly where the screen is.
-// Nothing is copied or loaded twice. The canvas is on top of it and leaves a
-// hole where the browser window is, so the lamp and the furniture can still
-// pass in front of it, and the glass is drawn over it.
+// Nothing is copied or loaded twice. Under it lies the computer's desktop, in
+// the same way (lib/computer.js). The canvas is on top of both and leaves a hole
+// where the glass is, so the lamp and the furniture can still pass in front, and
+// the glass is drawn over them.
 //
 // All of it is arithmetic in one place, because the two pictures are made by
 // different engines and only look like one if they agree to the pixel.
 
 import { MathUtils, Matrix4, Vector3 } from 'three'
+import { DESKTOP, TASKBAR } from '../../os/lib/screen.js'
 
 /** The glass, in scene units: about 30 cm across, four by three. */
 export const SCREEN = { w: 1.6, h: 1.2, radius: 0.07 }
 
-/** The window's title bar, and how much of the desktop shows round it. */
-const TITLE_BAR = 0.062
-const MARGIN = { x: 0.075, y: 0.07 }
+/** The browser window on the desktop, in the desktop's pixels: its frame, its title bar, and the desktop left round it. */
+const FRAME = 3
+const TITLE = 22
+const MARGIN = 24
 
 /**
- * Where on the glass the page is: a window of the same proportions as the
- * visitor's own, as large as it can be. `y` is up, from the middle.
+ * Where on the desktop the website is: of the same proportions as the visitor's
+ * own window, as large as it can be above the bar.
  */
-export function windowRect(aspect) {
-  const maxW = SCREEN.w - MARGIN.x * 2
-  const maxH = SCREEN.h - MARGIN.y * 2 - TITLE_BAR
-  const w = Math.min(maxW, maxH * aspect)
+export function browserPage(aspect) {
+  const floor = DESKTOP.h - TASKBAR
+  const w = Math.min(DESKTOP.w - (MARGIN + FRAME) * 2, (floor - TITLE - (MARGIN + FRAME) * 2) * aspect)
   const h = w / aspect
-  return { w, h, x: 0, y: -TITLE_BAR / 2, bar: TITLE_BAR }
+  return { x: (DESKTOP.w - w) / 2, y: (floor - h + TITLE) / 2, w, h }
 }
+
+/** The whole of that window. */
+export function browserFrame(aspect) {
+  const { x, y, w, h } = browserPage(aspect)
+  return { x: x - FRAME, y: y - FRAME - TITLE, w: w + FRAME * 2, h: h + FRAME * 2 + TITLE }
+}
+
+/** A part of the desktop, as a part of the glass: from its middle, `y` up, in scene units. */
+export function onGlass({ x, y, w, h }) {
+  const u = SCREEN.w / DESKTOP.w
+  return { w: w * u, h: h * u, x: (x + w / 2 - DESKTOP.w / 2) * u, y: (DESKTOP.h / 2 - y - h / 2) * u }
+}
+
+/** Where on the glass the website is, before the browser is put away. */
+export const windowRect = (aspect) => onGlass(browserPage(aspect))
 
 /** The glass's own space to the room's. The screen looks along its +z. */
 export function screenMatrix({ position, yaw = 0, tilt = 0 }) {

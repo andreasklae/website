@@ -12,15 +12,19 @@ import { lampLevel } from '../lib/lampLevel'
 import { between, facingPose, pageMatrix, screenMatrix, toCss, windowRect } from '../../../room/lib/screen'
 import { SCREEN_BOX, roomStand } from '../../../room/lib/desk'
 import { wheelSteps } from '../../../room/lib/wheel'
+import computer, { layComputer } from '../../../room/lib/computer'
 import stage, { pageAspect, place as placePage } from '../../../room/lib/stage'
-import { BROWSER, PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
+import { PHASES, PLACES, pinned, useRoom } from '../../../room/lib/store'
 import { THINGS } from '../../../room/lib/things'
 import { turnHeld } from '../../../room/lib/held'
 import { travel } from '../../../room/lib/travel'
 
-/** Seconds from the page to the room, and back into it. */
-const PULL_BACK = 3
+/** Seconds from the page to the computer it is on, and from the room back into it. */
+const PULL_BACK = 1.7
 const GO_IN = 2.2
+/** Then the browser goes down into the bar: how long it is left standing first, and how long it takes. */
+const STAND = 0.35
+const PUT_AWAY = 0.55
 /** Slow to start, slow to stop. */
 const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10)
 /** Whoever has asked for less movement is simply there, instead of travelling. */
@@ -101,7 +105,6 @@ function leanDistance(shot, focus, fov, aspect) {
 const SHELF_PARALLAX = { x: 0.3, y: 0.12 }
 const ROOM_PARALLAX = { x: 0.55, y: 0.22 }
 const DESK_PARALLAX = { x: 0.34, y: 0.16 }
-const SCREEN_PARALLAX = { x: 0.05, y: 0.03 }
 const STILL = { x: 0, y: 0 }
 
 export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
@@ -120,7 +123,7 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
   const { camera, gl, size, pointer: mouse, invalidate } = useThree()
   // With something in your hand the mouse turns that, and you stand still.
   const pointer = held ? STILL : mouse
-  const trip = useRef({ t: 0, from: null, pose: { position: new Vector3(), look: new Vector3() } }).current
+  const trip = useRef({ t: 0, from: null, put: null, pose: { position: new Vector3(), look: new Vector3() } }).current
   const current = useRef(new Vector3(0, 0, 0))
   // Kept across frames so the lean eases from the resting distance.
   const dist = useRef({ value: 4 }).current
@@ -143,7 +146,7 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
       if (inHand) { if (step && !turnHeld(-step)) { if (step < 0) back() } }
       else if (step < 0 && here !== PLACES.ROOM) back()
       else if (step > 0 && THINGS[over]) hold(over)
-      else if (step > 0 && over && over !== BROWSER) go(over)
+      else if (step > 0 && over) go(over)
     }
 
     let pinch = null
@@ -206,12 +209,12 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
     return drifting([x, shots.room.lookY, 0], shots.room.height, distance, ROOM_PARALLAX)
   }
 
-  /** Close up on the screen, square on to it. */
+  /** Close up on the screen, square on to it and still: you are using it. */
   const screenPose = (aspect) => {
     const distance = fitDistance(camera.fov, aspect, SCREEN_BOX, 1)
     const at = (x, y, z) => new Vector3(x, y, z).applyMatrix4(glass).toArray()
     return {
-      position: at(pointer.x * SCREEN_PARALLAX.x, pointer.y * SCREEN_PARALLAX.y, distance),
+      position: at(0, 0, distance),
       look: at(0, 0, 0),
     }
   }
@@ -222,20 +225,31 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
     [PLACES.SCREEN]: screenPose,
   }
 
-  /** The page, laid on the glass for wherever the camera now is. */
+  /** The desktop and the website, laid on the glass for wherever the camera now is. */
   const showPage = (moving) => {
     camera.updateMatrixWorld()
-    const a = pageMatrix(camera, glass, windowRect(pageAspect()), size, stage)
-    placePage(a && toCss(a), moving)
+    const lay = (rect, page) => {
+      const a = pageMatrix(camera, glass, rect, size, page)
+      return a && toCss(a)
+    }
+    placePage(layComputer(lay, pageAspect(), stage, moving), moving)
   }
 
-  /** The move between the page and the room, either way. */
+  /** The browser window, on its way down into the bar or up from it. True once it is there. */
+  const putBrowser = (away, delta) => {
+    trip.put = MathUtils.clamp((trip.put ?? (away ? -STAND / PUT_AWAY : 1)) + (away ? delta : -delta) / taking(PUT_AWAY), away ? -STAND / PUT_AWAY : 0, 1)
+    computer.away = ease(Math.max(0, trip.put))
+    return trip.put === (away ? 1 : 0)
+  }
+
+  /** The move between the page and the computer it is on, either way. */
   const travelling = (delta, aspect) => {
     const near = facingPose(glass, windowRect(pageAspect()), camera.fov, (size.width - stage.width) / stage.height)
     const entering = phase === PHASES.ENTERING
     if (!trip.from) {
-      // From wherever you were standing, which need not be the middle of the room.
-      const far = roomPose(aspect)
+      const far = screenPose(aspect)
+      if (entering) { computer.away = 0; trip.put = null }
+      // Out to the screen, or in from wherever you were standing.
       trip.from = entering
         ? { position: new Vector3(...far.position), look: new Vector3(...far.look) }
         : { position: camera.position.clone(), look: current.current.clone() }
@@ -251,8 +265,8 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
     camera.position.copy(position)
     current.current.copy(look)
     camera.lookAt(look)
-    if (trip.t < 1) return true
-    trip.from = null
+    if (trip.t < 1 || (entering && !putBrowser(true, delta))) return true
+    trip.from = trip.put = null
     // After this frame has been drawn, not during it.
     queueMicrotask(() => (entering ? useRoom.getState().arrived() : useRoom.getState().left()))
     return true
@@ -260,7 +274,9 @@ export default function CameraRig({ shelfWidth = 1.4, shots, screen, host }) {
 
   useMotion((delta) => {
     const aspect = size.width / Math.max(size.height, 1)
-    const going = phase === PHASES.ENTERING || (phase === PHASES.LEAVING && lampLevel.value < DARK)
+    // On the way out the browser comes up first, while the lamp goes out.
+    const up = phase === PHASES.LEAVING && (trip.from !== null || putBrowser(false, delta))
+    const going = phase === PHASES.ENTERING || (up && lampLevel.value < DARK)
     // The canvas appears in the frame where it first agrees with the page, and
     // goes in the one where it has become it again.
     if (host.current) host.current.style.opacity = pinned(phase) ? 1 : 0

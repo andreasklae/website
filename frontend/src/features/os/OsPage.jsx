@@ -6,7 +6,7 @@ import { DESKTOP } from './lib/screen'
 import { useWindows } from './lib/windows'
 
 /**
- * The computer on a page of its own, while it is being made. Nothing links here.
+ * The computer on a page of its own, for working on it. Only there in development.
  * /os?open=drive starts with that program open.
  */
 export default function OsPage() {

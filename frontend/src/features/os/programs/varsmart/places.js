@@ -3,6 +3,7 @@
 const p = (id, name, municipality, county, lat, lon, coast, alt) => ({ id, name, municipality, county, lat, lon, coast, alt })
 
 export const PLACES = [
+  { ...p('baerum', 'Bærum', 'Bærum', 'Akershus', 59.89, 10.52, 0.32, 60), near: 'oslo' },
   p('oslo', 'Oslo', 'Oslo', 'Oslo', 59.91, 10.75, 0.35, 20),
   p('bergen', 'Bergen', 'Bergen', 'Vestland', 60.39, 5.32, 0.9, 20),
   p('trondheim', 'Trondheim', 'Trondheim', 'Trøndelag', 63.43, 10.39, 0.6, 20),
@@ -18,6 +19,9 @@ export const PLACES = [
   p('alta', 'Alta', 'Alta', 'Finnmark', 69.97, 23.27, 0.35, 10),
   p('karasjok', 'Karasjok', 'Karasjok', 'Finnmark', 69.47, 25.51, 0, 130),
   p('longyearbyen', 'Longyearbyen', 'Longyearbyen', 'Svalbard', 78.22, 15.65, 0.7, 10),
+  // Weather, but no warnings: those are for Norway, as they were in the original.
+  { ...p('berlin', 'Berlin', 'Berlin', 'Germany', 52.52, 13.4, 0.35, 35), abroad: true },
+  { ...p('rotterdam', 'Rotterdam', 'Rotterdam', 'Netherlands', 51.92, 4.48, 0.85, 0), abroad: true },
 ]
 
 export const placeById = (id) => PLACES.find((place) => place.id === id)

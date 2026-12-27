@@ -5,6 +5,8 @@
   --hand: image-set(url(./cursors/hand.png) 1x, url(./cursors/hand@2x.png) 2x) 5 0, pointer;
   --beam: image-set(url(./cursors/text.png) 1x, url(./cursors/text@2x.png) 2x) 4 8, text;
   --wait: image-set(url(./cursors/wait.png) 1x, url(./cursors/wait@2x.png) 2x) 6 10, wait;
+  /* Its windows are stacked among themselves, whatever is laid over all of it. */
+  isolation: isolate;
   position: relative; display: flex; flex-direction: column; overflow: hidden; user-select: none; cursor: var(--arrow);
   background: #008080; color: #000; text-align: left;
   font: 13px/1.35 Tahoma, 'MS Sans Serif', Geneva, Verdana, sans-serif; letter-spacing: 0;
@@ -47,7 +49,8 @@
 .kos-button:active, .kos-title button:active, .kos-task[aria-pressed='true'] {
   border-color: var(--dark) var(--light) var(--light) var(--dark); box-shadow: inset 1px 1px var(--shade);
 }
-.kos-window { position: absolute; display: flex; flex-direction: column; padding: 3px; }
+.kos-window { transform-origin: 0 0; position: absolute; display: flex; flex-direction: column; padding: 3px; }
+.kos-browser { z-index: 100000; pointer-events: none; }
 .kos-title { display: flex; align-items: center; gap: 4px; height: 22px; padding: 0 2px 0 4px; flex: none; color: #d0d0d0; background: linear-gradient(90deg, #808080, #b5b5b5); touch-action: none; }
 .is-active > .kos-title { color: #fff; background: linear-gradient(90deg, var(--blue), #1084d0); }
 .kos-title span { flex: 1; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -61,12 +64,21 @@
 .kos-button { display: inline-block; min-width: 84px; padding: 4px 12px; text-align: center; }
 .kos button:focus-visible, .kos a:focus-visible, .kos-read:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 
-.kos-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 34px; padding: 3px 4px; flex: none; }
+/* In from the ends, where the glass is round. */
+.kos-bar { position: relative; z-index: 1; display: flex; align-items: center; gap: 4px; height: 34px; padding: 3px 26px; flex: none; }
 .kos-task { display: flex; align-items: center; gap: 5px; flex: 0 1 150px; min-width: 0; height: 26px; padding: 0 6px; }
 .kos-task svg { flex: none; }
 .kos-task span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .kos-task[aria-pressed='true'] { font-weight: bold; background: repeating-conic-gradient(#fff 0 25%, var(--face) 0 50%) 0 0 / 2px 2px; }
 .kos-tray { margin-left: auto; display: flex; align-items: center; gap: 8px; height: 26px; padding: 0 8px; border: 1px solid; border-color: var(--shade) var(--light) var(--light) var(--shade); }
+
+.kos-power { flex: none; justify-content: center; width: 30px; }
+
+/* Switched off: the picture falls in to a line and a dot, and then the name wanders about. */
+.kos-asleep { position: absolute; inset: 0; background: #000; overflow: hidden; }
+.kos-asleep::before { content: ''; position: absolute; inset: 0; background: #dff; animation: kos-off 0.42s ease-in forwards; }
+@keyframes kos-off { 55% { transform: scale(1, 0.006); } 100% { transform: scale(0, 0.006); } }
+.kos-asleep p { position: absolute; left: 0; top: 0; margin: 0; font: 64px Georgia, serif; white-space: nowrap; }
 
 .kos-project { height: 100%; display: flex; flex-direction: column; padding: 8px; }
 .kos-tabs { display: flex; position: relative; z-index: 1; margin-bottom: -1px; padding-left: 2px; }

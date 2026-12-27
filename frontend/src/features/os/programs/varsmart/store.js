@@ -2,9 +2,9 @@
 import { MAX_AGE, MIN_AGE } from './advice.js'
 import { placeById } from './places.js'
 
-const KEY = 'klabos-varsmart'
+const KEY = 'klabos-varsmart-2'
 export const BACKGROUNDS = ['sky', 'flowers', 'glitter', 'neutral']
-const DEFAULTS = { place: 'narvik', favourites: ['tromso', 'bergen'], age: 20, hobbies: [], background: 'sky' }
+const DEFAULTS = { place: 'baerum', favourites: ['baerum', 'oslo', 'berlin', 'rotterdam'], age: 20, hobbies: [], background: 'sky' }
 
 function clean(saved) {
   const s = { ...DEFAULTS, ...saved }

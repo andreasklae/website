@@ -63,7 +63,7 @@ export default function Settings({ age, hobbies, background, onChange }) {
         <section className="vs-box vs-about">
           <h2>About</h2>
           <p>This is a demo: the weather and the warnings are invented.</p>
-          <p>The original VærSmart was an Android app made in the course IN2000 at the University of Oslo in 2024 by a team of six: andrklae, christft, hananam, viktorol, muntahad and shanzae.</p>
+          <p>The original VærSmart was an Android app made in the course IN2000 at the University of Oslo in 2024 by a team of six: Muntaha Dheeg, Shanza Ehsan, Hanan Mohamud, Andreas Klæboe, Christian Thorkildsen and Viktoriia Olonova.</p>
           <p>The original used weather data from MET Norway.</p>
         </section>
       </div>

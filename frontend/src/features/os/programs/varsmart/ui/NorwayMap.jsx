@@ -19,7 +19,7 @@ export default function NorwayMap({ warnings, onClose }) {
   const areas = warnings.filter((w, i) => warnings.findIndex((o) => o.place.id === w.place.id) === i)
   const here = warnings.filter((w) => w.place.id === chosen)
   return (
-    <div className="vs-overlay vs-mapview" role="dialog" aria-label="Warnings on a map" onKeyDown={(e) => { if (e.key === 'Escape') onClose() }}>
+    <div className="vs-overlay vs-mapview" role="dialog" aria-label="Warnings on a map" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); onClose() } }}>
       <div className="vs-map">
         <svg viewBox={`0 0 ${MAP_SIZE.join(' ')}`} preserveAspectRatio="xMidYMid meet">
           <path d={OUTLINE} fill="#bfe3c0" stroke="#4d7d5a" strokeWidth="1" strokeLinejoin="round" />

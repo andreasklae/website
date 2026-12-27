@@ -1,9 +1,8 @@
 # KlæbOS 01: the computer in the room
 
-**Status, 2026-12-27: the desktop, a folder of projects, VærSmart, the campus and three games
-are built, on a page of their own at `/os`, which nothing links to. Andreas has tried the games
-once, and reviews VærSmart and the campus next.** It moves onto the
-computer in [the room](3D-ROOM-PLAN.md) after that.
+**Status, 2026-12-27: it runs on the computer in [the room](3D-ROOM-PLAN.md), with a folder of
+projects, VærSmart, the campus and three games.** Andreas has approved the programs. In
+development it is also at `/os`, on a page of its own.
 
 ## Settled with Andreas
 
@@ -20,14 +19,16 @@ computer in [the room](3D-ROOM-PLAN.md) after that.
   they first stood on the desktop itself.)* No live sites inside windows: they may be taken down, and this
   website should not depend on anything else. Plain links out are kept.
 - Going into the room: zoom out to the computer, then the browser window minimises and the
-  desktop shows.
+  desktop shows. Every window draws down to its button in the bar (`lib/shrink.js`).
+- Esc steps away and leaves it on. The power button in the bar turns the screen off.
 - Three games: a rocket among asteroids (the plot of the 3D pathfinding project), a shooter
   from KV Sortland's deck at rubber ducks and floating targets (never people or military
   boats), and an 80s driving game. No Snake. A round of ducks is 30 seconds. The driving game
   was too easy: its clock now asks for 169 km/h on average at first and 191 after twenty legs
   (`pace` in `drive/route.js`), and a test drives it at three speeds.
 - VærSmart is a program too, rebuilt from its Kotlin source and pictures, with invented weather
-  and written advice. It asks nothing of any server, and credits the team of six.
+  and written advice. It asks nothing of any server, and credits the team of six by the names
+  in their report. Saved places: Bærum, Oslo, Berlin, Rotterdam. Warnings are for Norway only.
 - Courses are a pixel campus, grouped by subject into six buildings, with Berlin a train ride
   away.
 
@@ -42,13 +43,11 @@ computer in [the room](3D-ROOM-PLAN.md) after that.
   it is used. A project with `program` in `data.jsx` gets a button that starts it.
 - **A new course** in `courses.json` finds its building by its tags, or gets one under
   scaffolding. To choose, put its code in `programs/campus/buildings.js`.
-- `/os?open=drive` starts with a program open.
+- `/os?open=drive` starts with a program open, in development only.
 
 ## Open
 
 - Whether the project list becomes one folder per project, shared with the flat site.
-- Moving it into the room: mouse positions there go through the page's matrix, which has not
-  been tried with dragging or with the games.
 - The stops on the train to Berlin (Gothenburg, Copenhagen, Hamburg) and the look of the
   university building there are invented.
 - Not tested: Safari, Firefox, touch, screen readers, VærSmart with reduced motion.

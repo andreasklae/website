@@ -26,7 +26,8 @@ export function pin() {
   flow.style.marginTop = `${-y}px`
   Object.assign(el.style, {
     position: 'fixed', top: 0, left: 0, width: `${stage.width}px`, height: `${stage.height}px`,
-    minHeight: 0, overflow: 'clip', transformOrigin: '0 0', backfaceVisibility: 'hidden',
+    // Over the computer's desktop, which it has a window on.
+    zIndex: 2, minHeight: 0, overflow: 'clip', transformOrigin: '0 0', backfaceVisibility: 'hidden',
     transform: 'translateZ(0)', willChange: 'transform',
   })
   el.inert = true
